@@ -509,33 +509,78 @@ function stoneColor(style) {
   return new THREE.Color(base).offsetHSL(rnd(-0.02, 0.02), rnd(-0.03, 0.03), rnd(-0.04, 0.04));
 }
 
-function quarry(style, forceKind) {
-  for (let tries = 0; tries < 20; tries++) {
-    let kind = forceKind, pts;
-    const r = Math.random();
-    if (style === 'nozura') {
-      kind = kind || (r < 0.42 ? 'small' : r < 0.77 ? 'medium' : r < 0.89 ? 'large' : 'kado');
-      if (kind === 'small') pts = naturalPts(rnd(0.36, 0.5), rnd(0.26, 0.38), rnd(0.4, 0.6));
-      else if (kind === 'medium') pts = naturalPts(rnd(0.5, 0.75), rnd(0.36, 0.52), rnd(0.6, 0.85));
-      else if (kind === 'large') pts = naturalPts(rnd(0.9, 1.2), rnd(0.55, 0.75), rnd(0.8, 1.05), 26, 0.18);
-      else if (kind === 'kado') pts = blockPts(rnd(1.1, 1.35), rnd(0.42, 0.52), rnd(0.48, 0.58), 0.07, 0.14);
-      else if (kind === 'tsume') pts = naturalPts(rnd(0.14, 0.24), rnd(0.1, 0.16), rnd(0.16, 0.26), 14, 0.3);
-    } else if (style === 'uchikomi') {
-      kind = kind || (r < 0.72 ? 'medium' : r < 0.85 ? 'large' : 'kado');
-      if (kind === 'medium') pts = blockPts(rnd(0.55, 0.85), rnd(0.4, 0.55), rnd(0.62, 0.9), 0.05, 0.1, 0.08);
-      else if (kind === 'large') pts = blockPts(rnd(0.9, 1.2), rnd(0.52, 0.68), rnd(0.8, 1.0), 0.05, 0.1, 0.06);
-      else if (kind === 'kado') pts = blockPts(rnd(1.15, 1.4), rnd(0.44, 0.52), rnd(0.5, 0.58), 0.035, 0.07);
-      else if (kind === 'tsume') pts = naturalPts(rnd(0.14, 0.22), rnd(0.1, 0.15), rnd(0.16, 0.24), 14, 0.3);
-    } else {
-      const hh = pick([0.45, 0.5, 0.6]) + rnd(-0.008, 0.008);
-      kind = kind || (r < 0.84 ? 'block' : 'kado');
-      if (kind === 'block') { const big = Math.random() < 0.18; pts = blockPts(big ? rnd(0.95, 1.2) : rnd(0.5, 0.9), big ? 0.6 : hh, rnd(0.7, 0.9), 0.008, 0.025, 0.12); }
-      else if (kind === 'kado') pts = blockPts(rnd(1.2, 1.4), hh, rnd(0.52, 0.58), 0.006, 0.02);
+// 打込接の石：角を叩いて落とし、面を粗く整えた石（角ごとに面取りの量が違い、面にノミ跡の膨らみ）
+function dressedPts(lx, ly, lz, taper = 0.06) {
+  const pts = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const k = sz < 0 ? 1 - taper : 1;
+    const c = new THREE.Vector3(sx * lx / 2 * k, sy * ly / 2 * k, sz * lz / 2);
+    const ch = rnd(0.08, 0.2);
+    for (const o of [[-sx * ch * lx, 0, 0], [0, -sy * ch * ly, 0], [0, 0, -sz * ch * lz]]) {
+      pts.push(c.clone().add(new THREE.Vector3(...o)).add(new THREE.Vector3(rnd(-1, 1) * 0.04 * lx, rnd(-1, 1) * 0.04 * ly, rnd(-1, 1) * 0.04 * lz)));
     }
+  }
+  // 面のふくらみ（割り肌の名残）
+  for (let i = 0; i < 6; i++) {
+    const ax = i % 3, sg = i < 3 ? 1 : -1;
+    const p = new THREE.Vector3(rnd(-0.3, 0.3) * lx, rnd(-0.3, 0.3) * ly, rnd(-0.3, 0.3) * lz);
+    const L = [lx, ly, lz][ax] / 2 * (1 + rnd(0.0, 0.06));
+    if (ax === 0) p.x = sg * L; else if (ax === 1) p.y = sg * L; else p.z = sg * L;
+    pts.push(p);
+  }
+  return pts;
+}
+
+// 石垣の種類ごとの石材（石切場はその普請に合った石だけを切り出す）
+//   野面積：自然石のみ（割らず・削らず）
+//   打込接：割った石の角と面を叩いて整えた粗加工石
+//   切込接：方形に切り揃えた切石
+const QUARRY = {
+  nozura: {
+    material: '野面石（自然石・無加工）',
+    kinds: [['small', 0.42], ['medium', 0.35], ['large', 0.12], ['kado', 0.11]],
+    make: {
+      small: () => naturalPts(rnd(0.36, 0.5), rnd(0.26, 0.38), rnd(0.4, 0.6)),
+      medium: () => naturalPts(rnd(0.5, 0.75), rnd(0.36, 0.52), rnd(0.6, 0.85)),
+      large: () => naturalPts(rnd(0.9, 1.2), rnd(0.55, 0.75), rnd(0.8, 1.05), 26, 0.18),
+      // 野面積の角石は、細長い自然石を選んで用いる
+      kado: () => naturalPts(rnd(1.15, 1.4), rnd(0.44, 0.54), rnd(0.5, 0.6), 30, 0.14),
+      tsume: () => naturalPts(rnd(0.14, 0.24), rnd(0.1, 0.16), rnd(0.16, 0.26), 14, 0.3),
+    },
+  },
+  uchikomi: {
+    material: '打込石（割石の角・面を叩いて整えた粗加工石）',
+    kinds: [['medium', 0.72], ['large', 0.13], ['kado', 0.15]],
+    make: {
+      medium: () => dressedPts(rnd(0.55, 0.85), rnd(0.4, 0.55), rnd(0.62, 0.9), 0.08),
+      large: () => dressedPts(rnd(0.9, 1.2), rnd(0.52, 0.68), rnd(0.8, 1.0), 0.06),
+      kado: () => dressedPts(rnd(1.15, 1.4), rnd(0.44, 0.52), rnd(0.5, 0.58), 0),
+      // 打込接の間詰石は、石を整えたときに出る割れ石（玉石ではない）
+      tsume: () => blockPts(rnd(0.14, 0.22), rnd(0.1, 0.15), rnd(0.16, 0.24), 0.12, 0.2),
+    },
+  },
+  kirikomi: {
+    material: '切石（方形に切り揃えた石）',
+    kinds: [['block', 0.84], ['kado', 0.16]],
+    make: {
+      block: () => { const big = Math.random() < 0.18; return blockPts(big ? rnd(0.95, 1.2) : rnd(0.5, 0.9), big ? 0.6 : pick([0.45, 0.5, 0.6]) + rnd(-0.008, 0.008), rnd(0.7, 0.9), 0.008, 0.025, 0.12); },
+      kado: () => blockPts(rnd(1.2, 1.4), pick([0.45, 0.5, 0.6]) + rnd(-0.008, 0.008), rnd(0.52, 0.58), 0.006, 0.02),
+    },
+  },
+};
+
+function quarry(style, forceKind) {
+  const Q = QUARRY[style];
+  if (forceKind && !Q.make[forceKind]) return null; // その石垣に無い石は切り出さない
+  for (let tries = 0; tries < 20; tries++) {
+    let kind = forceKind;
+    if (!kind) { let r = Math.random(); kind = Q.kinds[Q.kinds.length - 1][0]; for (const [k, p] of Q.kinds) { if ((r -= p) < 0) { kind = k; break; } } }
+    const pts = Q.make[kind]();
     pts.forEach(p => p.multiplyScalar(kind === 'tsume' ? 1.25 : 1.4)); // 石切場の石の大きさ
-    const s = buildStone(kind, pts, kind === 'tsume' ? new THREE.Color(0x8a8378) : stoneColor(style));
+    const s = buildStone(style, pts, kind === 'tsume' ? new THREE.Color(0x8a8378) : stoneColor(style));
     if (!s) continue;
-    if (kind === 'block' && s.mass > 2000) s.kind = 'large';
+    s.kind = kind; s.style = style; s.material = Q.material;
+    if (kind === 'block' && s.mass > 3300) s.kind = 'large';
     s.label = KIND_LABEL[s.kind] || '築石';
     if (style === 'nozura' && s.kind === 'medium' && s.V < 0.09 * 2.74) s.label = '築石（小）';
     return s;
@@ -626,7 +671,7 @@ function dropStone() {
   const rec = { def: s, body, col, mesh, slowT: 0, settled: false, rest: null, fallen: false, fallenT: 0, displaced: false, m: {} , born: st.time };
   stones.push(rec); handleMap.set(col.handle, rec);
   if (st.tsumeMode) {
-    st.tsume--; st.tsumeStone = quarry(st.style === 'kirikomi' ? 'nozura' : st.style, 'tsume') || quarry('nozura', 'tsume');
+    st.tsume--; st.tsumeStone = quarry(st.style, 'tsume');
     if (st.tsume <= 0) { st.tsumeMode = false; }
   } else {
     st.yard.splice(st.sel, 1);
@@ -1013,7 +1058,7 @@ function toggleTsume() {
   if (st.style === 'kirikomi') { lord('切込接に間詰石は用いぬ。石を隙間なく合わせよ。', 0); return; }
   if (!st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きておる。石を積めば石工が割って補充する。', 0); return; }
   st.tsumeMode = !st.tsumeMode;
-  if (st.tsumeMode && !st.tsumeStone) st.tsumeStone = quarry('nozura', 'tsume');
+  if (st.tsumeMode && (!st.tsumeStone || st.tsumeStone.style !== st.style)) st.tsumeStone = quarry(st.style, 'tsume');
   ghostQ.identity(); renderYard(); updatePreviewInfo();
 }
 function fmtMass(kg) { return kg >= 1000 ? (kg / 1000).toFixed(2) + ' t' : Math.round(kg) + ' kg'; }
@@ -1030,7 +1075,7 @@ function updatePreviewInfo() {
     medium: '控え（奥行き）を長く取って据えよ。',
     block: '目地が上下で通らぬよう、ずらして据えよ。',
   };
-  el.innerHTML = `<b>${s.label}</b>　重さ <b>${fmtMass(s.mass)}</b><br>寸法 幅${a}×高${b}×奥${c} cm　体積 ${s.V.toFixed(3)} m³<br>${tips[s.kind] || ''}`;
+  el.innerHTML = `<b>${s.label}</b>　重さ <b>${fmtMass(s.mass)}</b><br>石材 ${s.material}<br>寸法 幅${a}×高${b}×奥${c} cm　体積 ${s.V.toFixed(3)} m³<br>${tips[s.kind] || ''}`;
 }
 
 // ============================================================
@@ -1264,7 +1309,7 @@ function startGame(style) {
     strength: null, comp: {}, phys: {}, coverage: 0, collapseCount: 0, lastCollapseT: -99, lowStrT: 0, done: false, fillAge: undefined,
   });
   // 初期の石：最初は根石向きの大石を混ぜる
-  st.yard.push(quarry(style, style === 'kirikomi' ? 'block' : 'large'), quarry(style), quarry(style), quarry(style, style === 'kirikomi' ? 'block' : 'large'));
+  st.yard.push(quarry(style, 'large') || quarry(style), quarry(style), quarry(style), quarry(style, 'large') || quarry(style));
   ghostQ.identity(); gx = 0; depthOff = 0;
   document.getElementById('tName').textContent = TYPES[style].name;
   document.getElementById('title').classList.remove('show');
