@@ -1,0 +1,32 @@
+# 石垣奉行を https://sengokudama.com/game/ishigaki/ へFTPSでアップロードする
+# （籠城 -ROJO- と同じXserver・同じFTPS。認証情報はリポジトリのSecretsに置き、コードには書かない）
+# 必要なSecrets: FTP_HOST / FTP_USER / FTP_PASS
+name: deploy-ishigaki
+on:
+  push:
+    branches: [main, claude/bold-ritchie-fmd9gp]
+    paths: ['ishigaki/**', '.github/workflows/deploy-ishigaki.yml']
+  workflow_dispatch:
+concurrency: deploy-ishigaki
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload via FTPS
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASS" ]; then
+            echo "::error::Secrets FTP_HOST / FTP_USER / FTP_PASS が未登録です"; exit 1
+          fi
+          curl -sS --fail --connect-timeout 20 --ssl-reqd --tls-max 1.2 --ftp-create-dirs \
+            -T ishigaki/index.html "ftp://$FTP_HOST/sengokudama.com/public_html/game/ishigaki/index.html" \
+            --user "$FTP_USER:$FTP_PASS"
+      - name: Verify
+        run: |
+          sleep 5
+          curl -sSf "https://sengokudama.com/game/ishigaki/?v=${GITHUB_SHA}" -o page.html
+          cmp page.html ishigaki/index.html && echo "OK https://sengokudama.com/game/ishigaki/"
