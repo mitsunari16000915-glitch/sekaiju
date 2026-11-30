@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>石垣奉行</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#f1e7d0; --ink-dim:#b9ab8c; --gold:#d6b25e; --red:#d0533f; --green:#7fb069;
+  --panel:rgba(22,18,14,.82); --line:rgba(214,178,94,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1612;color:var(--ink);
+  font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:10;backdrop-filter:blur(3px)}
+h2{margin:0 0 6px;font-size:14px;letter-spacing:.2em;color:var(--gold);font-weight:700}
+/* 左上：普請情報 */
+#left{position:fixed;left:12px;top:12px;z-index:10;display:flex;flex-direction:column;gap:8px;width:250px}
+#left .panel{position:static}
+#info{padding:10px 14px}
+#info .ttl{font-size:22px;font-weight:800;letter-spacing:.15em}
+#info .ttl small{font-size:13px;color:var(--gold);margin-left:8px;letter-spacing:.1em}
+#info .row{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-dim);margin-top:3px;gap:12px}
+#info .row b{color:var(--ink);font-weight:700}
+#prog{height:6px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:6px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8d7440,var(--gold))}
+/* 強度 */
+#str{padding:10px 14px}
+#strNum{font-size:54px;font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+#strNum small{font-size:18px;color:var(--ink-dim);margin-left:4px}
+#strVerdict{text-align:center;font-size:13px;margin:2px 0 8px;color:var(--ink-dim);letter-spacing:.1em}
+.bar{display:grid;grid-template-columns:96px 1fr 28px;align-items:center;gap:6px;font-size:12px;margin:4px 0}
+.bar .t{height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;width:0;border-radius:4px;transition:width .4s}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-dim)}
+#phys{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;font-size:11.5px;color:var(--ink-dim);line-height:1.6}
+#phys b{color:var(--ink);font-weight:700}
+/* 右：石置き場 */
+#yard{right:12px;top:12px;padding:10px 12px;width:268px}
+#arrive{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-dim);margin-bottom:6px}
+#arrive .t{flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+#arrive .t i{display:block;height:100%;width:0;background:var(--gold)}
+#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.slot{position:relative;height:78px;border:1px solid rgba(255,255,255,.12);border-radius:5px;cursor:pointer;background:rgba(0,0,0,.25)}
+.slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.slot.empty{cursor:default;opacity:.45}
+.slot .k{position:absolute;left:4px;top:2px;font-size:11px;color:var(--gold)}
+.slot .w{position:absolute;right:4px;bottom:2px;font-size:10.5px;color:var(--ink-dim)}
+.slot .v{position:absolute;inset:0}
+.slot.tsume{border-style:dashed}
+#yardWarn{font-size:12px;color:var(--red);height:16px;margin-top:4px;text-align:center}
+/* 検分 */
+#insp{right:12px;top:330px;padding:10px 12px;width:268px}
+#pview{height:190px;border-radius:5px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);cursor:grab;position:relative}
+#pview .hint{position:absolute;left:6px;bottom:4px;font-size:10.5px;color:var(--ink-dim)}
+#pinfo{font-size:12.5px;margin:6px 0;line-height:1.6;color:var(--ink-dim)}
+#pinfo b{color:var(--ink)}
+.rot{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+button{font-family:inherit;background:rgba(214,178,94,.12);color:var(--ink);border:1px solid var(--line);
+  border-radius:4px;padding:5px 4px;font-size:12px;cursor:pointer}
+button:hover{background:rgba(214,178,94,.25)}
+button.main{background:linear-gradient(#a3332a,#7d2219);border-color:#d0533f;font-weight:700;letter-spacing:.2em}
+button.main:hover{filter:brightness(1.15)}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+/* 殿 */
+#lord{left:50%;transform:translateX(-50%);bottom:14px;padding:10px 16px 10px 74px;width:min(620px,calc(100vw - 600px));min-width:340px;min-height:64px}
+#lordFace{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(#3a2b1e,#1b130c);border:2px solid var(--gold);display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--gold)}
+#lordFace.angry{border-color:var(--red);color:var(--red);animation:shake .3s 3}
+@keyframes shake{25%{transform:translate(-3px,-50%)}75%{transform:translate(3px,-50%)}}
+#lordName{font-size:12px;color:var(--gold);letter-spacing:.15em;display:flex;justify-content:space-between}
+#mood span{display:inline-block;width:14px;height:14px;border:1px solid var(--red);border-radius:2px;margin-left:3px;vertical-align:-2px}
+#mood span.on{background:var(--red)}
+#lordMsg{font-size:15.5px;margin-top:3px;line-height:1.5;min-height:24px}
+/* ヘルプ */
+#help{left:12px;bottom:14px;padding:8px 12px;font-size:11.5px;color:var(--ink-dim);line-height:1.65;width:250px}
+#help b{color:var(--ink);font-weight:700}
+#viewBtns{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:10;display:flex;gap:6px}
+#viewBtns button{background:var(--panel)}
+#viewBtns button.on{border-color:var(--gold);color:var(--gold)}
+#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:30;font-size:56px;font-weight:800;
+  letter-spacing:.3em;color:#fff;text-shadow:0 0 18px #000,0 0 4px #000;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
+#banner.show{opacity:1}
+#banner small{display:block;text-align:center;font-size:18px;letter-spacing:.2em;color:var(--gold)}
+/* 画面 */
+.screen{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,rgba(30,24,18,.86),rgba(10,8,6,.96));overflow:auto;padding:16px}
+.screen.show{display:flex}
+.card{max-width:880px;width:100%;text-align:center}
+.card h1{font-size:64px;margin:0;letter-spacing:.35em;font-weight:800;text-shadow:0 4px 30px rgba(214,178,94,.25)}
+.card .sub{color:var(--gold);letter-spacing:.3em;margin:6px 0 22px}
+.card p{color:var(--ink-dim);line-height:1.8;font-size:14px;margin:8px auto;max-width:720px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.type{border:1px solid var(--line);border-radius:6px;padding:14px;cursor:pointer;background:rgba(0,0,0,.3);text-align:left;transition:.2s}
+.type:hover,.type.sel{border-color:var(--gold);background:rgba(214,178,94,.1)}
+.type h3{margin:0 0 6px;font-size:22px;letter-spacing:.15em}
+.type h3 small{font-size:12px;color:var(--gold);margin-left:6px}
+.type div{font-size:12.5px;color:var(--ink-dim);line-height:1.7}
+.keys{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 20px;text-align:left;font-size:12.5px;color:var(--ink-dim);max-width:640px;margin:10px auto 18px}
+.keys b{color:var(--ink);display:inline-block;min-width:110px}
+.big{font-size:20px;padding:10px 40px}
+#resGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;max-width:420px;margin:16px auto;text-align:left;font-size:15px}
+#resGrid span:nth-child(even){text-align:right;color:var(--gold)}
+#resGrade{font-size:44px;font-weight:800;letter-spacing:.3em;margin:10px 0}
+#loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#1a1612;font-size:20px;letter-spacing:.3em}
+@media (max-height:900px){#help{display:none}}
+@media (max-width:900px){#help{display:none}#lord{width:calc(100vw - 24px);min-width:0;bottom:8px}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.3/rapier.mjs"
+}}
+</script>
+</head>
+<body>
+<div id="loading">石切場の準備中…</div>
+<canvas id="c"></canvas>
+<canvas id="ov"></canvas>
+
+<div id="viewBtns">
+  <button id="bFront" title="Home">正面</button>
+  <button id="bSide">隅角</button>
+  <button id="bTop">上から</button>
+  <button id="bHeat" title="V">荷重表示 (V)</button>
+  <button id="bPause" title="P">一時停止 (P)</button>
+</div>
+
+<div id="left">
+<div id="info" class="panel">
+  <div class="ttl">石垣奉行<small id="tName">野面積</small></div>
+  <div class="row">工期<b id="iTime">0:00</b></div>
+  <div class="row">積んだ石<b id="iCount">0 石</b></div>
+  <div class="row">総重量<b id="iMass">0.0 t</b></div>
+  <div class="row">間詰石<b id="iTsume">0</b></div>
+  <div class="row">次の地震まで<b id="iQuake">—</b></div>
+  <div class="row">石垣の出来高<b id="iCov">0%</b></div>
+  <div id="prog"><i></i></div>
+</div>
+
+<div id="str" class="panel">
+  <h2>石垣の強度</h2>
+  <div id="strNum">—<small>/100</small></div>
+  <div id="strVerdict">まだ石が積まれておらぬ</div>
+  <div id="bars"></div>
+  <div id="phys"></div>
+</div>
+</div>
+
+<div id="yard" class="panel">
+  <h2>石置き場 <span id="yCnt" style="color:var(--ink-dim);font-weight:500;letter-spacing:0"></span></h2>
+  <div id="arrive">石切場より<div class="t"><i></i></div><span id="arrT"></span></div>
+  <div id="slots"></div>
+  <div id="yardWarn"></div>
+</div>
+
+<div id="insp" class="panel">
+  <h2>石の検分</h2>
+  <div id="pview"><span class="hint">ドラッグで石を回して検分</span></div>
+  <div id="pinfo"></div>
+  <div class="rot">
+    <button data-r="y,-1" title="Q">⟲ 水平</button><button data-r="y,1" title="E">⟳ 水平</button>
+    <button data-r="x,-1" title="R">⤒ 起こす</button><button data-r="x,1" title="F">⤓ 倒す</button>
+    <button data-r="z,-1" title="Z">↶ 傾け</button><button data-r="z,1" title="X">↷ 傾け</button>
+    <button data-r="y,6" title="Shift+E">90° 回す</button><button data-r="reset">向き戻し</button>
+  </div>
+  <div id="actions">
+    <button id="bTsume" title="C">間詰石 (C)</button>
+    <button id="bDrop" class="main" title="Space">積む</button>
+  </div>
+</div>
+
+<div id="lord" class="panel">
+  <div id="lordFace">殿</div>
+  <div id="lordName"><span>城主様</span><span id="mood">ご立腹 <span></span><span></span><span></span></span></div>
+  <div id="lordMsg">…</div>
+</div>
+
+<div id="help" class="panel">
+  <b>マウス移動</b> 置く位置 ／ <b>クリック</b> 積む<br>
+  <b>ドラッグ</b> 石垣を回す ／ <b>右ドラッグ</b> 移動 ／ <b>ホイール</b> 寄る<br>
+  <b>← →</b> 微調整 ／ <b>↑ ↓ (W S)</b> 奥行き<br>
+  <b>Q E</b> 水平回転 ／ <b>R F</b> 前後 ／ <b>Z X</b> 左右（Shiftで90°）<br>
+  <b>1〜6</b> 石を選ぶ ／ <b>C</b> 間詰石 ／ <b>Space</b> 積む ／ <b>V</b> 荷重表示
+</div>
+
+<div id="banner"></div>
+
+<div id="title" class="screen">
+  <div class="card">
+    <h1>石垣奉行</h1>
+    <div class="sub">― 城 普 請 の 段 ―</div>
+    <p>そなたは石垣奉行。石切場から次々に運ばれてくる石を見極め、どこにどう積むかを差配せよ。<br>
+    石の重さ・形・接し方は物理演算で計算される。荷重が偏り、支えの悪い石は滑り、転び、やがて石垣は崩れる。<br>
+    石置き場が溢れれば殿のお叱りを受け、三度怒らせれば<b style="color:var(--red)">お役御免</b>じゃ。</p>
+    <div class="types" id="types">
+      <div class="type sel" data-t="nozura"><h3>野面積<small>のづらづみ</small></h3><div>加工しない自然石を積む。小ぶりな石が多く、隙間には<b>間詰石</b>を詰めて安定させる。しっかりした大石は最下段の<b>根石</b>に据えたい。<br>難易度：★★☆</div></div>
+      <div class="type" data-t="uchikomi"><h3>打込接<small>うちこみはぎ</small></h3><div>石の角や面を叩いて整え、接する面を合わせて積む。隙間は減るが、目地の通り（芋目地）に気をつけよ。<br>難易度：★★★</div></div>
+      <div class="type" data-t="kirikomi"><h3>切込接<small>きりこみはぎ</small></h3><div>方形に切り揃えた石を隙間なく積む。間詰石は使えぬ。わずかなずれも許されぬ精密な普請。<br>難易度：★★★★</div></div>
+    </div>
+    <p style="font-size:13px">右端は<b style="color:var(--gold)">隅角</b>。細長い<b>角石</b>の長辺を、段ごとに正面向き・側面向きと交互に組む<b>算木積み</b>にせねば角は弱い。<br>
+    石垣は後ろへ反る<b>勾配</b>に沿わせ、奥行き（<b>控え</b>）を長く取るほど強い。白い水糸の高さ（3m）まで積み上げれば完成、殿の検分（地震試験）を受ける。</p>
+    <div class="keys">
+      <div><b>マウス移動</b>置き場所を選ぶ</div><div><b>クリック / Space</b>石を積む</div>
+      <div><b>ドラッグ</b>石垣を回して見る</div><div><b>Q E / R F / Z X</b>石の向き（Shift=90°）</div>
+      <div><b>← → ↑ ↓</b>位置・奥行きの微調整</div><div><b>1〜6 / C</b>石の選択 / 間詰石</div>
+    </div>
+    <button class="main big" id="bStart">普請 開始</button>
+  </div>
+</div>
+
+<div id="result" class="screen">
+  <div class="card">
+    <div class="sub" id="resSub">― 検 分 ―</div>
+    <h1 id="resTitle" style="font-size:52px">石垣 完成</h1>
+    <div id="resGrade"></div>
+    <p id="resMsg"></p>
+    <div id="resGrid"></div>
+    <button class="main big" id="bRetry">もう一度 普請する</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+import RAPIER from 'rapier';
+
+await RAPIER.init();
+
+// ============================================================
+//  定数（単位：m, kg, s）
+// ============================================================
+const G = 9.81;          // 重力加速度
+const RHO = 2650;        // 花崗岩の密度 kg/m³
+const MU = 0.65;         // 石同士の摩擦係数（花崗岩 0.6〜0.7）
+const WX0 = -3, WX1 = 3; // 石垣の左右端（右端が隅角）
+const H = 3.0;           // 完成高さ（水糸）
+const BATTER = 0.3;      // 勾配：高さ1mにつき0.3m後退
+const DEPTH = 2.2;       // 石を積む幅（前面〜裏の土まで）
+const CORNER_X = 2.2;    // ここより右が隅角部
+const DT = 1 / 60;
+const SOLVER_IT = 10;
+// Rapierの報告する接触インパルスは反復回数に応じて (1+1/N) 倍になる（静止時の検証より）ので補正
+const IMP_K = 1 + 1 / SOLVER_IT;
+const zF = y => -BATTER * y;          // 石垣の前面（勾配）
+const zB = y => -DEPTH - BATTER * y;  // 背面の土
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+const TYPES = {
+  nozura:   { name: '野面積', interval: 8,  tsumeStart: 10, tsumePer: 2, fillTarget: 0.70, quakeA: 0.012 },
+  uchikomi: { name: '打込接', interval: 10, tsumeStart: 5,  tsumePer: 1, fillTarget: 0.78, quakeA: 0.014 },
+  kirikomi: { name: '切込接', interval: 12, tsumeStart: 0,  tsumePer: 0, fillTarget: 0.86, quakeA: 0.016 },
+};
+const YARD_CAP = 6;
+
+// ============================================================
+//  描画の準備
+// ============================================================
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const ovCanvas = document.getElementById('ov');
+const ovr = new THREE.WebGLRenderer({ canvas: ovCanvas, antialias: true, alpha: true });
+ovr.setPixelRatio(Math.min(2, devicePixelRatio));
+ovr.setSize(innerWidth, innerHeight);
+ovr.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+{
+  // 空のグラデーション
+  const cv = document.createElement('canvas'); cv.width = 2; cv.height = 256;
+  const g = cv.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#6f93b8'); gr.addColorStop(0.55, '#c9d3d6'); gr.addColorStop(1, '#e8d9b8');
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
+}
+scene.fog = new THREE.Fog(0xd8d2c0, 30, 90);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 2.2, 10);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.3, -1);
+controls.enableDamping = true;
+controls.maxDistance = 30; controls.minDistance = 3;
+controls.maxPolarAngle = Math.PI * 0.53;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x6b5a40, 0.9));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+sun.position.set(-6, 12, 9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -3, near: 1, far: 40 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+
+// 石の質感（花崗岩の粒）
+function makeStoneMat(extra = {}) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0, ...extra });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vOP;\nfloat h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float n = h3(floor(vOP*60.0)); float m = h3(floor(vOP*11.0));
+          diffuseColor.rgb *= 0.84 + 0.18*m + (n>0.94?0.32:0.0) - (n<0.07?0.22:0.0); }`);
+  };
+  m.customProgramCacheKey = () => 'stone' + (extra.transparent ? 't' : '');
+  return m;
+}
+
+// ============================================================
+//  物理世界
+// ============================================================
+let world, terrainBody, terrainGroup;
+let stones = [];       // 積んだ石
+const handleMap = new Map();
+
+function noiseTex(c1, c2, n = 256, dots = 6000, size = 2) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d'); g.fillStyle = c1; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < dots; i++) {
+    g.fillStyle = Math.random() < 0.5 ? c2 : c1; g.globalAlpha = Math.random() * 0.5;
+    g.fillRect(Math.random() * n, Math.random() * n, size * Math.random() + 1, size * Math.random() + 1);
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildWorld() {
+  if (world) { world.free(); }
+  world = new RAPIER.World({ x: 0, y: -G, z: 0 });
+  world.timestep = DT;
+  try { world.integrationParameters.numSolverIterations = SOLVER_IT; } catch (e) {}
+  terrainBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+  if (terrainGroup) scene.remove(terrainGroup);
+  terrainGroup = new THREE.Group(); scene.add(terrainGroup);
+
+  // 地面
+  world.createCollider(RAPIER.ColliderDesc.cuboid(40, 1, 40).setTranslation(0, -1, 0).setFriction(0.8), terrainBody);
+  const gTex = noiseTex('#8a7a5f', '#5f523e', 256, 9000); gTex.repeat.set(20, 20);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ map: gTex, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; terrainGroup.add(ground);
+
+  // 背面の土（勾配に沿って後退する斜面）と、左の地山
+  const eTop = H + 0.05;
+  const earthPts = [
+    [-12, 0, zB(0)], [WX1, 0, zB(0)], [-12, eTop, zB(eTop)], [WX1, eTop, zB(eTop)],
+    [-12, 0, -14], [WX1, 0, -14], [-12, eTop, -14], [WX1, eTop, -14]];
+  const rockPts = [
+    [-12, 0, 0.8], [WX0, 0, 0.8], [-12, eTop, zF(eTop) + 0.4], [WX0, eTop, zF(eTop)],
+    [-12, 0, -3], [WX0, 0, -3], [-12, eTop, -3], [WX0, eTop, -3]];
+  const eTex = noiseTex('#6e5a3e', '#4b3c28', 256, 8000, 3); eTex.repeat.set(4, 2);
+  const rTex = noiseTex('#7d7464', '#4e483e', 256, 9000, 4); rTex.repeat.set(2, 2);
+  for (const [pts, tex] of [[earthPts, eTex], [rockPts, rTex]]) {
+    world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts.flat())).setFriction(0.6), terrainBody);
+    const geo = new ConvexGeometry(pts.map(p => new THREE.Vector3(...p)));
+    // ConvexGeometryにUVは無いので簡易UV（三平面投影の代わりにxy/zy）
+    const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) { uv[i * 2] = (pos.getX(i) + pos.getZ(i)) * 0.25; uv[i * 2 + 1] = pos.getY(i) * 0.25; }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+    m.receiveShadow = true; m.castShadow = true; terrainGroup.add(m);
+  }
+  // 土の上の草
+  const grass = new THREE.Mesh(new THREE.BoxGeometry(WX1 + 12.2, 0.08, 12),
+    new THREE.MeshStandardMaterial({ map: (() => { const t = noiseTex('#5d7a3a', '#3f5a26', 256, 9000); t.repeat.set(8, 6); return t; })(), roughness: 1 }));
+  grass.position.set((WX1 - 12) / 2, eTop + 0.04, zB(eTop) - 6 + 0.02); grass.receiveShadow = true; terrainGroup.add(grass);
+
+  // 櫓（遠景）
+  const yag = new THREE.Group();
+  const wall = new THREE.MeshStandardMaterial({ color: 0xeeeae0, roughness: 0.9 });
+  const roof = new THREE.MeshStandardMaterial({ color: 0x3b4146, roughness: 0.7 });
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(5, 2.2, 3.4), wall); b1.position.y = 1.1;
+  const r1 = new THREE.Mesh(new THREE.ConeGeometry(4.4, 1.3, 4), roof); r1.position.y = 2.8; r1.rotation.y = Math.PI / 4; r1.scale.set(1, 1, 0.72);
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 2.4), wall); b2.position.y = 3.6;
+  const r2 = new THREE.Mesh(new THREE.ConeGeometry(3, 1.2, 4), roof); r2.position.y = 4.9; r2.rotation.y = Math.PI / 4; r2.scale.set(1, 1, 0.75);
+  [b1, r1, b2, r2].forEach(m => { m.castShadow = true; yag.add(m); });
+  yag.position.set(-1.5, eTop, -11); yag.scale.setScalar(0.8); terrainGroup.add(yag);
+  // 遠山
+  for (let i = 0; i < 9; i++) {
+    const mt = new THREE.Mesh(new THREE.ConeGeometry(rnd(10, 18), rnd(6, 12), 6), new THREE.MeshStandardMaterial({ color: 0x7c8b8a, roughness: 1, flatShading: true }));
+    mt.position.set(-60 + i * 15 + rnd(-4, 4), 2, -55 - rnd(0, 15)); scene.add(mt); terrainGroup.add(mt);
+  }
+
+  // 丁張と水糸（勾配と完成高さの目安）
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+  const L = (a, b) => terrainGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]), lineMat));
+  L([WX0, 0, 0.002], [WX0, H, zF(H)]); L([WX1, 0, 0.002], [WX1, H, zF(H)]);
+  L([WX0, H, zF(H) + 0.002], [WX1, H, zF(H) + 0.002]);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xc9a777 });
+  for (const x of [WX0 - 0.15, WX1 + 0.35]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, H + 0.5, 0.07), postMat); p.position.set(x, (H + 0.5) / 2, zF(H) + 0.25); p.castShadow = true; terrainGroup.add(p);
+  }
+  // 隅角の表示
+  const lab = makeLabel('隅角（算木積み）'); lab.position.set(WX1 - 0.3, H + 0.55, zF(H)); terrainGroup.add(lab);
+  const cz = new THREE.Mesh(new THREE.PlaneGeometry(WX1 - CORNER_X, DEPTH + 0.6), new THREE.MeshBasicMaterial({ color: 0xd6b25e, transparent: true, opacity: 0.18, depthWrite: false }));
+  cz.rotation.x = -Math.PI / 2; cz.position.set((CORNER_X + WX1) / 2, 0.01, -DEPTH / 2 + 0.2); terrainGroup.add(cz);
+
+  // 足場の石は無し：きれいな基礎面
+  stones.forEach(s => { scene.remove(s.mesh); });
+  stones = []; handleMap.clear();
+}
+
+function makeLabel(text) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+  const g = cv.getContext('2d'); g.font = 'bold 52px "Shippori Mincho", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.6)'; g.strokeText(text, 256, 48); g.fillStyle = '#f3d98e'; g.fillText(text, 256, 48);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+  s.scale.set(2.4, 0.45, 1); return s;
+}
+
+// ============================================================
+//  石の生成（石切場）
+// ============================================================
+const KIND_LABEL = { small: '築石（小）', medium: '築石', large: '大石・根石向き', kado: '角石（算木）', tsume: '間詰石', block: '築石' };
+
+function gaussDir() {
+  let v; do { v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); } while (v.lengthSq() > 1 || v.lengthSq() < 0.01);
+  return v.normalize();
+}
+// 自然石：楕円体にランダムな凹凸、上下は平たく（据えやすい「面」）
+function naturalPts(lx, ly, lz, n = 22, rough = 0.25) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const d = gaussDir(); const r = 1 - rough * Math.random();
+    const p = new THREE.Vector3(d.x * lx / 2 * r, d.y * ly / 2 * r, d.z * lz / 2 * r);
+    // 楕円体だと角が無さすぎるので、少し箱寄りに押し出す
+    p.x *= 1 + 0.25 * (1 - Math.abs(d.x)); p.z *= 1 + 0.25 * (1 - Math.abs(d.z));
+    p.y = clamp(p.y, -ly / 2 * 0.78, ly / 2 * 0.86);
+    pts.push(p);
+  }
+  return pts;
+}
+// 加工石：直方体の角を面取りし、揺らぎを加える。taper は控え（奥）へ細る割合
+function blockPts(lx, ly, lz, jit, cham, taper = 0) {
+  const pts = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const k = sz < 0 ? 1 - taper : 1;
+    const c = new THREE.Vector3(sx * lx / 2 * k, sy * ly / 2 * k, sz * lz / 2);
+    const cs = [new THREE.Vector3(-sx * cham * lx, 0, 0), new THREE.Vector3(0, -sy * cham * ly, 0), new THREE.Vector3(0, 0, -sz * cham * lz)];
+    for (const o of cs) {
+      const p = c.clone().add(o);
+      p.x += rnd(-1, 1) * jit * lx; p.y += rnd(-1, 1) * jit * ly; p.z += rnd(-1, 1) * jit * lz;
+      pts.push(p);
+    }
+  }
+  return pts;
+}
+
+let stoneSerial = 0;
+function buildStone(kind, pts, baseColor) {
+  let geo;
+  try { geo = new ConvexGeometry(pts); } catch (e) { return null; }
+  // 体積と重心（四面体分割）
+  const pos = geo.attributes.position; let V = 0; const cen = new THREE.Vector3();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), t = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+    const v = a.dot(t.copy(b).cross(c)) / 6; V += v;
+    cen.addScaledVector(t.copy(a).add(b).add(c), v / 4);
+  }
+  if (!(V > 1e-4)) return null;
+  cen.divideScalar(V);
+  geo.translate(-cen.x, -cen.y, -cen.z);
+  const P = pts.map(p => p.clone().sub(cen));
+  const flat = new Float32Array(P.flatMap(p => [p.x, p.y, p.z]));
+  const desc = RAPIER.ColliderDesc.convexHull(flat);
+  if (!desc) return null;
+  // 頂点色：石ごとの色味＋苔・錆
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = Math.abs(Math.sin(x * 12.9 + y * 78.2 + z * 37.7) * 43758.5) % 1;
+    let s = 0.86 + 0.22 * n;
+    const cc = baseColor.clone().multiplyScalar(s);
+    if (kind !== 'kirikomi' && n > 0.88 && y > 0) cc.lerp(new THREE.Color(0x5d6b3a), 0.35);
+    col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  const bb = new THREE.Box3().setFromPoints(P); const size = bb.getSize(new THREE.Vector3());
+  return { id: ++stoneSerial, kind, pts: P, flat, geo, shape: desc.shape, V, mass: V * RHO, dims: [size.x, size.y, size.z], radius: geo.boundingSphere.radius };
+}
+
+function stoneColor(style) {
+  const base = style === 'nozura' ? pick([0x9a948a, 0x8f877b, 0xa39d90, 0x857f78, 0x9b8f7e])
+    : style === 'uchikomi' ? pick([0xa8a297, 0x9e978b, 0xb0a99c]) : pick([0xb9b3a7, 0xb2ac9f, 0xc0b9ab]);
+  return new THREE.Color(base).offsetHSL(rnd(-0.02, 0.02), rnd(-0.03, 0.03), rnd(-0.04, 0.04));
+}
+
+function quarry(style, forceKind) {
+  for (let tries = 0; tries < 20; tries++) {
+    let kind = forceKind, pts;
+    const r = Math.random();
+    if (style === 'nozura') {
+      kind = kind || (r < 0.42 ? 'small' : r < 0.77 ? 'medium' : r < 0.89 ? 'large' : 'kado');
+      if (kind === 'small') pts = naturalPts(rnd(0.36, 0.5), rnd(0.26, 0.38), rnd(0.4, 0.6));
+      else if (kind === 'medium') pts = naturalPts(rnd(0.5, 0.75), rnd(0.36, 0.52), rnd(0.6, 0.85));
+      else if (kind === 'large') pts = naturalPts(rnd(0.9, 1.2), rnd(0.55, 0.75), rnd(0.8, 1.05), 26, 0.18);
+      else if (kind === 'kado') pts = blockPts(rnd(1.1, 1.35), rnd(0.42, 0.52), rnd(0.48, 0.58), 0.07, 0.14);
+      else if (kind === 'tsume') pts = naturalPts(rnd(0.14, 0.24), rnd(0.1, 0.16), rnd(0.16, 0.26), 14, 0.3);
+    } else if (style === 'uchikomi') {
+      kind = kind || (r < 0.72 ? 'medium' : r < 0.85 ? 'large' : 'kado');
+      if (kind === 'medium') pts = blockPts(rnd(0.55, 0.85), rnd(0.4, 0.55), rnd(0.62, 0.9), 0.05, 0.1, 0.08);
+      else if (kind === 'large') pts = blockPts(rnd(0.9, 1.2), rnd(0.52, 0.68), rnd(0.8, 1.0), 0.05, 0.1, 0.06);
+      else if (kind === 'kado') pts = blockPts(rnd(1.15, 1.4), rnd(0.44, 0.52), rnd(0.5, 0.58), 0.035, 0.07);
+      else if (kind === 'tsume') pts = naturalPts(rnd(0.14, 0.22), rnd(0.1, 0.15), rnd(0.16, 0.24), 14, 0.3);
+    } else {
+      const hh = pick([0.45, 0.5, 0.6]) + rnd(-0.008, 0.008);
+      kind = kind || (r < 0.84 ? 'block' : 'kado');
+      if (kind === 'block') { const big = Math.random() < 0.18; pts = blockPts(big ? rnd(0.95, 1.2) : rnd(0.5, 0.9), big ? 0.6 : hh, rnd(0.7, 0.9), 0.008, 0.025, 0.12); }
+      else if (kind === 'kado') pts = blockPts(rnd(1.2, 1.4), hh, rnd(0.52, 0.58), 0.006, 0.02);
+    }
+    pts.forEach(p => p.multiplyScalar(kind === 'tsume' ? 1.25 : 1.4)); // 石切場の石の大きさ
+    const s = buildStone(kind, pts, kind === 'tsume' ? new THREE.Color(0x8a8378) : stoneColor(style));
+    if (!s) continue;
+    if (kind === 'block' && s.mass > 2000) s.kind = 'large';
+    s.label = KIND_LABEL[s.kind] || '築石';
+    if (style === 'nozura' && s.kind === 'medium' && s.V < 0.09 * 2.74) s.label = '築石（小）';
+    return s;
+  }
+  return null;
+}
+
+// ============================================================
+//  ゲーム状態
+// ============================================================
+const st = {
+  style: 'nozura', state: 'title', time: 0, yard: [], sel: 0, tsumeMode: false, tsume: 0, tsumeStone: null,
+  nextArr: 0, anger: 0, quakeIn: 140, quake: null, placed: 0, fallenTotal: 0, heat: false, paused: false,
+  strength: null, comp: {}, phys: {}, coverage: 0, inspecting: false, lastCollapseT: -99, collapseCount: 0,
+  lowStrT: 0, done: false,
+};
+const ghostQ = new THREE.Quaternion();
+let gx = 0, depthOff = 0, mouseHover = false;
+const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+
+function curStone() { return st.tsumeMode ? st.tsumeStone : st.yard[st.sel] || null; }
+
+// ============================================================
+//  ゴースト（置く位置の予告）
+// ============================================================
+const ghostMat = makeStoneMat({ transparent: true, opacity: 0.5, depthWrite: false, emissive: new THREE.Color(0x335522) });
+const ghost = new THREE.Mesh(new THREE.BufferGeometry(), ghostMat);
+ghost.renderOrder = 5; scene.add(ghost);
+const dropLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 1, 0)]),
+  new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.1, gapSize: 0.08, transparent: true, opacity: 0.6 }));
+scene.add(dropLine);
+let ghostState = { valid: false, pos: new THREE.Vector3() };
+
+function rotExtents(pts, q) {
+  const mn = new THREE.Vector3(Infinity, Infinity, Infinity), mx = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  for (const p of pts) { tmpV.copy(p).applyQuaternion(q); mn.min(tmpV); mx.max(tmpV); }
+  return { mn, mx };
+}
+function castY(s, x, z, q) {
+  const y0 = H + 6;
+  const hit = world.castShape({ x, y: y0, z }, { x: q.x, y: q.y, z: q.z, w: q.w }, { x: 0, y: -1, z: 0 }, s.shape, 0.002, y0 + 3, true);
+  if (!hit) return 0;
+  return y0 - hit.time_of_impact;
+}
+function updateGhost() {
+  const s = curStone();
+  if (!s || st.state !== 'play') { ghost.visible = false; dropLine.visible = false; ghostState.valid = false; return; }
+  if (ghost.geometry !== s.geo) ghost.geometry = s.geo;
+  const { mn, mx } = rotExtents(s.pts, ghostQ);
+  const x = clamp(gx, WX0 - mn.x + 0.005, WX1 + 0.12 - mx.x);
+  gx = x;
+  // 前面を勾配に揃える（depthOffで奥へずらせる）
+  let y = 0, z = zF(0) - mx.z + depthOff;
+  for (let k = 0; k < 3; k++) {
+    y = castY(s, x, z, ghostQ);
+    const zt = zF(Math.max(0, y + (mn.y + mx.y) / 2)) - mx.z + depthOff;
+    if (Math.abs(zt - z) < 0.002) break;
+    z = zt;
+  }
+  ghostState.pos.set(x, y + 0.004, z);
+  ghostState.valid = y + mx.y < H + 0.75 && z + mn.z > zB(y) - 1.2;
+  ghost.visible = true; ghost.position.copy(ghostState.pos); ghost.quaternion.copy(ghostQ);
+  ghostMat.emissive.set(ghostState.valid ? 0x2f5a1e : 0x7a1a10);
+  dropLine.visible = true;
+  dropLine.geometry.setFromPoints([new THREE.Vector3(x, y + mx.y, z), new THREE.Vector3(x, H + 2, z)]);
+  dropLine.computeLineDistances();
+}
+
+// ============================================================
+//  石を積む
+// ============================================================
+function dropStone() {
+  if (st.state !== 'play' || st.paused) return;
+  const s = curStone();
+  if (!s) { lord('積む石が無いぞ。石切場からの到着を待て。', 0); return; }
+  updateGhost();
+  if (!ghostState.valid) { lord('そこには据えられぬ。水糸より高く積むでない。', 0); return; }
+  if (st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きておる。', 0); return; }
+  const p = ghostState.pos;
+  const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+    .setTranslation(p.x, p.y, p.z).setRotation({ x: ghostQ.x, y: ghostQ.y, z: ghostQ.z, w: ghostQ.w })
+    .setCcdEnabled(true).setLinearDamping(0.02).setAngularDamping(0.05));
+  const col = world.createCollider(RAPIER.ColliderDesc.convexHull(s.flat).setDensity(RHO).setFriction(MU).setRestitution(0.02), body);
+  const mesh = new THREE.Mesh(s.geo, makeStoneMat());
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.position.copy(p); mesh.quaternion.copy(ghostQ);
+  scene.add(mesh);
+  const rec = { def: s, body, col, mesh, slowT: 0, settled: false, rest: null, fallen: false, fallenT: 0, displaced: false, m: {} , born: st.time };
+  stones.push(rec); handleMap.set(col.handle, rec);
+  if (st.tsumeMode) {
+    st.tsume--; st.tsumeStone = quarry(st.style === 'kirikomi' ? 'nozura' : st.style, 'tsume') || quarry('nozura', 'tsume');
+    if (st.tsume <= 0) { st.tsumeMode = false; }
+  } else {
+    st.yard.splice(st.sel, 1);
+    st.sel = Math.min(st.sel, Math.max(0, st.yard.length - 1));
+    st.tsume += TYPES[st.style].tsumePer;
+    st.placed++;
+    ghostQ.identity();
+  }
+  depthOff = Math.min(depthOff, 0);
+  renderYard(); updatePreviewInfo();
+  setTimeout(() => analyze(true), 1600);
+}
+
+// ============================================================
+//  物理解析 → 強度評価
+//  接触点ごとの法線力・摩擦力（Rapierの拘束インパルス／Δt）から
+//  各石の支持多角形・重心余裕・摩擦利用率・荷重のばらつきを求める
+// ============================================================
+function hull2(P) {
+  if (P.length < 3) return P.slice();
+  P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+function dSeg(p, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+  const t = l2 > 0 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+}
+function sdPoly(p, poly) {
+  if (poly.length === 0) return -1;
+  if (poly.length === 1) return -Math.hypot(p[0] - poly[0][0], p[1] - poly[0][1]);
+  if (poly.length === 2) return -dSeg(p, poly[0], poly[1]);
+  let inside = true, md = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) < 0) inside = false;
+    md = Math.min(md, dSeg(p, a, b));
+  }
+  return inside ? md : -md;
+}
+function spearman(a, b) {
+  const rk = v => { const idx = v.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]); const r = new Array(v.length); idx.forEach((p, i) => r[p[1]] = i); return r; };
+  const ra = rk(a), rb = rk(b), n = a.length; let d2 = 0;
+  for (let i = 0; i < n; i++) d2 += (ra[i] - rb[i]) ** 2;
+  return 1 - 6 * d2 / (n * (n * n - 1));
+}
+
+const contactDots = [];
+function liveStones() { return stones.filter(s => !s.fallen); }
+
+function aabbOf(s) {
+  const t = s.body.translation(), r = s.body.rotation(); tmpQ.set(r.x, r.y, r.z, r.w);
+  const mn = new THREE.Vector3(Infinity, Infinity, Infinity), mx = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  for (const p of s.def.pts) { tmpV.copy(p).applyQuaternion(tmpQ).add(t); mn.min(tmpV); mx.max(tmpV); }
+  return { mn, mx };
+}
+
+function analyze(full = false) {
+  const live = liveStones();
+  contactDots.length = 0;
+  if (!live.length) { st.strength = null; st.comp = {}; st.phys = {}; return; }
+  let maxF = 0, maxFric = 0, totalMass = 0;
+  for (const s of live) {
+    const m = s.m = { sup: [], supF: 0, fricN: 0, nv: new THREE.Vector3(), below: new Set() };
+    m.W = s.body.mass() * G; totalMass += s.body.mass();
+    m.box = aabbOf(s);
+    world.contactPairsWith(s.col, other => {
+      world.contactPair(s.col, other, (man, flipped) => {
+        const n = man.normal(); const sg = flipped ? 1 : -1;
+        const nx = n.x * sg, ny = n.y * sg, nz = n.z * sg;
+        const ref = flipped ? other : s.col;
+        const t = ref.translation(), r = ref.rotation(); const rq = new THREE.Quaternion(r.x, r.y, r.z, r.w);
+        const o = handleMap.get(other.handle);
+        for (let i = 0; i < man.numContacts(); i++) {
+          if (man.contactDist(i) > 0.012) continue;
+          const imp = Math.max(0, man.contactImpulse(i) || 0);
+          const F = imp / DT / IMP_K;
+          const lp = man.localContactPoint1(i); if (!lp) continue;
+          const wp = new THREE.Vector3(lp.x, lp.y, lp.z).applyQuaternion(rq).add(t);
+          m.fricN += F; m.nv.x += F * nx; m.nv.y += F * ny; m.nv.z += F * nz;
+          if (ny > 0.25) {
+            m.sup.push({ p: wp, F }); m.supF += F * ny;
+            if (o) m.below.add(o);
+            if (F > 0) contactDots.push({ p: wp, F });
+          }
+          if (F > maxF) maxF = F;
+        }
+      });
+    });
+  }
+  // 石ごとの評価
+  let sStab = 0, wStab = 0, sDist = 0, wDist = 0, unstable = 0, moving = 0, movingMass = 0;
+  for (const s of live) {
+    const m = s.m;
+    const v = s.body.linvel(), av = s.body.angvel();
+    const speed = Math.hypot(v.x, v.y, v.z) + 0.3 * Math.hypot(av.x, av.y, av.z);
+    const com = s.body.worldCom();
+    // 支持多角形：下から支える全接触点の凸包（力の配分は不静定なので幾何で判定）
+    const poly = hull2(m.sup.map(c => [c.p.x, c.p.z]));
+    const size = Math.max(0.12, Math.min(m.box.mx.x - m.box.mn.x, m.box.mx.z - m.box.mn.z));
+    const margin = sdPoly([com.x, com.z], poly) / (size * 0.5);
+    let stab = clamp(margin * 2.6 + 0.2);
+    // 背面の土や隣石に寄りかかる支持（勾配による安定）を加味
+    const leanSupport = m.supF > 0.9 * m.W && poly.length >= 2 ? 0.25 : 0;
+    stab = clamp(stab + leanSupport);
+    // 力のつり合い：Σ(法線力) + Σ(摩擦力) + 重力 = 0 より、必要な摩擦力の合計を求め、
+    // 摩擦で出せる上限 μΣN に対する利用率（1を超えると滑る）を評価する
+    const fx = -m.nv.x, fy = m.W - m.nv.y, fz = -m.nv.z;
+    const util = m.fricN > 0 ? Math.hypot(fx, fy, fz) / (MU * m.fricN) : 1;
+    m.util = util;
+    if (util > maxFric) maxFric = util;
+    const slide = clamp(1 - (util - 0.45) / 0.5);
+    let st1 = 0.65 * stab + 0.35 * slide;
+    if (speed > 0.06) { st1 *= 0.3; moving++; movingMass += s.body.mass(); }
+    m.stab = st1; m.margin = margin; m.loadRatio = m.supF / m.W;
+    m.warn = st1 < 0.38 && s.def.kind !== 'tsume';
+    if (m.warn) unstable++;
+    const wt = s.body.mass();
+    sStab += st1 * wt; wStab += wt;
+    // 荷重分散：支点の数と力のばらつき（点で受けると石が割れ・滑る）
+    // 支持面の広さ（足元の面積に対する支持多角形の面積）、支点の数、重心の余裕。
+    // 狭い面・少ない点で受けると接触圧が上がり、石が割れたり食い込んだりする
+    let area = 0;
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; area += a[0] * b[1] - b[0] * a[1]; }
+    area = Math.abs(area) / 2;
+    const foot = Math.max(0.01, (m.box.mx.x - m.box.mn.x) * (m.box.mx.z - m.box.mn.z));
+    m.area = area / foot;
+    m.pressure = m.supF / Math.max(area, 0.002); // Pa（平均接触圧）
+    const cnt = clamp((m.sup.length - 1) / 3);
+    const dist = 0.45 * clamp(m.area / 0.45) + 0.35 * clamp(margin * 2 + 0.1) + 0.2 * cnt;
+    m.dist = dist;
+    const wd = wt * (1 + Math.min(4, m.loadRatio));
+    sDist += dist * wd; wDist += wd;
+  }
+  const C = st.comp;
+  C.stab = wStab ? sStab / wStab : 0;
+  C.dist = wDist ? sDist / wDist : 0;
+
+  const regs = live.filter(s => s.def.kind !== 'tsume');
+  // 石の配置（大石は下へ）
+  if (regs.length >= 3) {
+    const rho = spearman(regs.map(s => s.body.mass()), regs.map(s => s.m.box.mn.y));
+    const avgM = regs.reduce((a, s) => a + s.body.mass(), 0) / regs.length;
+    const base = regs.filter(s => s.m.box.mn.y < 0.12);
+    const baseM = base.length ? base.reduce((a, s) => a + s.body.mass(), 0) / base.length : avgM;
+    const sdM = Math.sqrt(regs.reduce((a, s) => a + (s.body.mass() - avgM) ** 2, 0) / regs.length);
+    const spread = clamp((sdM / avgM) / 0.5); // 大きさが揃っていれば順序は問わない
+    const g = clamp(0.6 * clamp(0.5 - rho * 0.65) + 0.4 * clamp((baseM / avgM - 0.75) / 0.6));
+    C.grad = 0.8 + (g - 0.8) * spread;
+  } else C.grad = 0.7;
+
+  // 目地と面：芋目地（縦目地の通り）、前面の出過ぎ、控えの長さ
+  let pairs = 0, aligned = 0, prot = 0, hikae = 0, nf = 0;
+  for (const b of regs) {
+    const bb = b.m.box;
+    for (const a of b.m.below) {
+      if (a.def.kind === 'tsume') continue;
+      const ab = a.m.box; if (!ab) continue;
+      pairs++;
+      const e0 = bb.mn.x > WX0 + 0.12 && Math.abs(ab.mn.x - bb.mn.x) < 0.07;
+      const e1 = bb.mx.x < WX1 - 0.12 && Math.abs(ab.mx.x - bb.mx.x) < 0.07;
+      if (e0 || e1) aligned++;
+    }
+    const yc = (bb.mn.y + bb.mx.y) / 2;
+    if (bb.mx.z - zF(yc) > 0.14) prot++;
+    if (b.def.kind !== 'kado' && bb.mx.x < CORNER_X) { nf++; if (bb.mx.z - bb.mn.z >= 0.9 * (bb.mx.x - bb.mn.x)) hikae++; }
+  }
+  const jointS = pairs ? clamp(1 - 1.6 * aligned / pairs) : 0.8;
+  const faceS = regs.length ? 0.5 * (1 - prot / regs.length) + 0.5 * (nf ? hikae / nf : 0.7) : 0.7;
+  C.joint = 0.6 * jointS + 0.4 * faceS;
+
+  // 隅角（算木積み）
+  const corner = regs.filter(s => s.m.box.mx.x > CORNER_X + 0.3).sort((a, b) => a.m.box.mn.y - b.m.box.mn.y);
+  st.phys.corner = corner.length;
+  if (corner.length) {
+    let ok = 0; const ori = [];
+    for (const s of corner) {
+      const d = s.def.dims; const ax = d.indexOf(Math.max(...d));
+      const srt = [...d].sort((p, q) => q - p);
+      const r = s.body.rotation(); tmpQ.set(r.x, r.y, r.z, r.w);
+      const dir = new THREE.Vector3(ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0).applyQuaternion(tmpQ);
+      const elong = srt[0] / srt[1];
+      const good = elong >= 1.7 && Math.abs(dir.y) < 0.5 && s.body.mass() >= 500 && s.m.box.mx.x > WX1 - 0.18;
+      s.m.cornerOK = good;
+      if (good) ok++;
+      ori.push({ y: s.m.box.mn.y, h: s.m.box.mx.y - s.m.box.mn.y, o: Math.abs(dir.x) > Math.abs(dir.z) ? 'x' : 'z', good });
+    }
+    // 段ごとに長辺の向きが交互か
+    let alt = 0, np = 0;
+    for (let i = 1; i < ori.length; i++) {
+      if (ori[i].y - ori[i - 1].y < 0.5 * ori[i - 1].h) continue; // 同じ段
+      np++; if (ori[i].o !== ori[i - 1].o && ori[i].good && ori[i - 1].good) alt++;
+    }
+    C.corner = 0.55 * ok / corner.length + 0.45 * (np ? alt / np : (ok ? 0.6 : 0.2));
+  } else C.corner = 0.5;
+
+  if (full || st.fillAge === undefined || st.time - st.fillAge > 1.2) { fillAnalysis(live); st.fillAge = st.time; }
+
+  const W = { stab: 0.30, dist: 0.20, fill: 0.15, grad: 0.10, joint: 0.10, corner: 0.15 };
+  let S = 0; for (const k in W) S += W[k] * (C[k] ?? 0);
+  const movFrac = totalMass ? movingMass / totalMass : 0;
+  S *= 1 - 0.8 * movFrac;
+  st.strength = Math.round(100 * S);
+  Object.assign(st.phys, { maxF, maxFric, unstable, moving, totalMass });
+}
+
+function isStoneAt(x, y, z) {
+  let f = false;
+  world.intersectionsWithPoint({ x, y, z }, c => { const s = handleMap.get(c.handle); if (s && !s.fallen) { f = true; return false; } return true; });
+  return f;
+}
+function fillAnalysis(live) {
+  // 前面の被覆率（出来高）と、列ごとの高さ
+  const nx = 50, ny = 18; let cov = 0; const colH = [];
+  for (let i = 0; i < nx; i++) {
+    const x = WX0 + (i + 0.5) * (WX1 - WX0) / nx; let h = 0, run = true;
+    for (let j = 0; j < ny; j++) {
+      const y = (j + 0.5) * H / ny;
+      const f = isStoneAt(x, y, zF(y) - 0.16);
+      if (f) cov++;
+      if (run && f) h = (j + 1) * H / ny; else run = false;
+    }
+    colH.push(h);
+  }
+  st.coverage = cov / (nx * ny);
+  // 石垣内部の充填率（隙間の少なさ）
+  let tot = 0, fil = 0;
+  for (let i = 0; i < nx; i += 1) {
+    const x = WX0 + (i + 0.5) * (WX1 - WX0) / nx; const h = colH[i];
+    for (let y = 0.075; y < h; y += 0.15) for (let d = 0.12; d < 1.6; d += 0.24) {
+      tot++; if (isStoneAt(x, y, zF(y) - d)) fil++;
+    }
+  }
+  st.phys.density = tot ? fil / tot : 0;
+  const tgt = TYPES[st.style].fillTarget;
+  st.comp.fill = tot ? clamp((st.phys.density - 0.35) / (tgt - 0.35)) : 0.5;
+}
+
+// ============================================================
+//  崩落の監視
+// ============================================================
+function watchStones(dt) {
+  let newly = 0;
+  for (const s of stones) {
+    if (s.removed) continue;
+    const t = s.body.translation();
+    const v = s.body.linvel(); const speed = Math.hypot(v.x, v.y, v.z);
+    if (s.fallen) {
+      s.fallenT += dt;
+      if (s.fallenT > 6) {
+        s.mesh.material.opacity = clamp(1 - (s.fallenT - 6) / 1.5);
+        s.mesh.material.transparent = true;
+        if (s.fallenT > 7.5) { scene.remove(s.mesh); world.removeRigidBody(s.body); handleMap.delete(s.col.handle); s.removed = true; }
+      }
+      continue;
+    }
+    if (speed < 0.04 && !st.quake) {
+      s.slowT += dt;
+      if (s.slowT > 0.6) {
+        if (!s.settled) { s.settled = true; s.rest = new THREE.Vector3(t.x, t.y, t.z); }
+        else if (s.rest.distanceTo(tmpV.set(t.x, t.y, t.z)) < 0.35) s.rest.set(t.x, t.y, t.z); // 落ち着いた位置を更新
+      }
+    } else s.slowT = 0;
+    const out = t.y < -0.5 || t.z > zF(Math.max(0, t.y)) + 0.6 || t.x > WX1 + 0.9;
+    const disp = s.settled && s.rest.distanceTo(tmpV.set(t.x, t.y, t.z)) > 0.35;
+    if ((out && (s.settled || st.time - s.born > 2)) || (disp && t.y < s.rest.y - 0.3)) {
+      s.fallen = true; s.fallenT = 0; newly++;
+      if (s.def.kind !== 'tsume') st.fallenTotal++;
+    }
+  }
+  if (newly) {
+    if (st.time - st.lastCollapseT > 3) { st.collapseCount = 0; }
+    st.collapseCount += newly; st.lastCollapseT = st.time;
+  }
+  // 崩落イベントの確定（落ち着いてから一度だけ殿が怒る）
+  if (st.collapseCount && st.time - st.lastCollapseT > 2.5) {
+    const n = st.collapseCount; st.collapseCount = 0;
+    const live = liveStones().filter(s => s.def.kind !== 'tsume').length;
+    if (n >= Math.max(6, 0.3 * (live + n)) && st.state === 'play') {
+      gameOver('石垣崩落', `${n}石もの石が崩れ落ちた。石垣奉行の任を解く。`);
+    } else {
+      banner('崩 落', `${n}石 落ちる`);
+      angerUp(n >= 3 ? '何たることじゃ！石垣が崩れておるではないか！' : '石が転げ落ちたぞ。据え方が甘い！');
+    }
+  }
+}
+
+// ============================================================
+//  地震（地盤を物理的に揺らす）
+// ============================================================
+function startQuake(A, T, final = false) {
+  st.quake = { t: 0, A, T, final, f: rnd(1.6, 2.4), ph: rnd(0, 6) };
+  banner(final ? '検 分' : '地 震', final ? '殿による揺さぶり試験' : '石垣が揺さぶられる');
+}
+function stepQuake() {
+  const q = st.quake; if (!q) { terrainBody.setNextKinematicTranslation({ x: 0, y: 0, z: 0 }); return; }
+  q.t += DT;
+  const env = Math.sin(Math.PI * clamp(q.t / q.T)) ** 1.5;
+  const w = 2 * Math.PI * q.f;
+  const z = q.A * env * Math.sin(w * q.t + q.ph);
+  const x = 0.45 * q.A * env * Math.sin(1.37 * w * q.t);
+  const y = 0.25 * q.A * env * Math.sin(0.83 * w * q.t + 1);
+  terrainBody.setNextKinematicTranslation({ x, y, z });
+  q.peakAcc = Math.max(q.peakAcc || 0, q.A * env * w * w);
+  if (q.t >= q.T) {
+    const pg = (q.peakAcc / G).toFixed(2);
+    st.quake = null;
+    setTimeout(() => quakeAfter(q.final, pg), 3000);
+  }
+}
+function quakeAfter(final, pg) {
+  if (st.state !== 'play') return;
+  if (final) { finish(pg); return; }
+  analyze(true);
+  if (st.lastCollapseT < st.time - 6) {
+    if (st.anger > 0) st.anger--; renderMood();
+    lord(`最大加速度 ${pg}G の揺れにも耐えたか。見事な石垣じゃ。`, 1);
+  }
+  st.quakeIn = rnd(110, 150);
+}
+
+// ============================================================
+//  殿
+// ============================================================
+let lordTimer = 0;
+function lord(msg, mood = 0) {
+  const el = document.getElementById('lordMsg'); el.textContent = msg;
+  const f = document.getElementById('lordFace');
+  f.classList.toggle('angry', mood < 0); if (mood < 0) { f.style.animation = 'none'; f.offsetHeight; f.style.animation = ''; }
+  lordTimer = 7;
+}
+function angerUp(msg) {
+  st.anger++; renderMood(); lord(msg, -1);
+  if (st.anger >= 3) gameOver('お役御免', '三度も殿をお怒らせ申した。石垣奉行の任を解かれる。');
+}
+function renderMood() {
+  document.querySelectorAll('#mood span').forEach((e, i) => e.classList.toggle('on', i < st.anger));
+}
+function banner(t, sub = '') {
+  const b = document.getElementById('banner'); b.innerHTML = t + (sub ? `<small>${sub}</small>` : '');
+  b.classList.add('show'); clearTimeout(banner.tm); banner.tm = setTimeout(() => b.classList.remove('show'), 2200);
+}
+
+// ============================================================
+//  石置き場（石切場からの搬入）
+// ============================================================
+function deliver() {
+  const s = quarry(st.style);
+  if (!s) return;
+  if (st.yard.length >= YARD_CAP) {
+    document.getElementById('yardWarn').textContent = '石置き場が溢れた！';
+    angerUp('石置き場が溢れておるではないか！差配が遅いぞ！');
+    st.yard.shift(); st.sel = Math.max(0, st.sel - 1);
+  }
+  st.yard.push(s);
+  renderYard();
+}
+const slotsEl = document.getElementById('slots');
+function renderYard() {
+  slotsEl.innerHTML = '';
+  for (let i = 0; i < YARD_CAP; i++) {
+    const s = st.yard[i];
+    const d = document.createElement('div');
+    d.className = 'slot' + (s ? '' : ' empty') + (s && !st.tsumeMode && i === st.sel ? ' sel' : '');
+    d.dataset.i = i;
+    d.innerHTML = s ? `<div class="v"></div><span class="k">${i + 1} ${s.label}</span><span class="w">${fmtMass(s.mass)}</span>` : `<span class="k" style="color:var(--ink-dim)">${i + 1}</span>`;
+    if (s) d.onclick = () => selectSlot(i);
+    slotsEl.appendChild(d);
+  }
+  document.getElementById('yCnt').textContent = `${st.yard.length} / ${YARD_CAP}`;
+  document.getElementById('yardWarn').textContent = st.yard.length >= YARD_CAP ? '満杯！次の搬入で溢れる' : st.yard.length >= YARD_CAP - 1 ? 'まもなく満杯' : '';
+  document.getElementById('iTsume').textContent = st.style === 'kirikomi' ? '使用不可' : `${st.tsume} 個`;
+  document.getElementById('bTsume').classList.toggle('main', st.tsumeMode);
+}
+function selectSlot(i) {
+  if (!st.yard[i]) return;
+  st.tsumeMode = false; st.sel = i; ghostQ.identity(); renderYard(); updatePreviewInfo();
+}
+function toggleTsume() {
+  if (st.style === 'kirikomi') { lord('切込接に間詰石は用いぬ。石を隙間なく合わせよ。', 0); return; }
+  if (!st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きておる。石を積めば石工が割って補充する。', 0); return; }
+  st.tsumeMode = !st.tsumeMode;
+  if (st.tsumeMode && !st.tsumeStone) st.tsumeStone = quarry('nozura', 'tsume');
+  ghostQ.identity(); renderYard(); updatePreviewInfo();
+}
+function fmtMass(kg) { return kg >= 1000 ? (kg / 1000).toFixed(2) + ' t' : Math.round(kg) + ' kg'; }
+
+function updatePreviewInfo() {
+  const s = curStone(); const el = document.getElementById('pinfo');
+  if (!s) { el.innerHTML = '石置き場に石が無い。'; return; }
+  const [a, b, c] = s.dims.map(v => (v * 100).toFixed(0));
+  const tips = {
+    large: '重く安定した大石。最下段の根石に据えたい。',
+    kado: '細長い角石。隅角で長辺を段ごとに交互に向けよ（算木積み）。',
+    tsume: '隙間に詰めて上の石を支える。',
+    small: '小ぶりな築石。上の段や隙間埋めに。',
+    medium: '控え（奥行き）を長く取って据えよ。',
+    block: '目地が上下で通らぬよう、ずらして据えよ。',
+  };
+  el.innerHTML = `<b>${s.label}</b>　重さ <b>${fmtMass(s.mass)}</b><br>寸法 幅${a}×高${b}×奥${c} cm　体積 ${s.V.toFixed(3)} m³<br>${tips[s.kind] || ''}`;
+}
+
+// ============================================================
+//  検分用の小さな3D表示（重ね合わせのキャンバスに描画）
+// ============================================================
+const pScene = new THREE.Scene();
+pScene.add(new THREE.HemisphereLight(0xffffff, 0x554433, 1.2));
+const pSun = new THREE.DirectionalLight(0xfff0dd, 2.2); pSun.position.set(-2, 4, 3); pScene.add(pSun);
+const pMesh = new THREE.Mesh(new THREE.BufferGeometry(), makeStoneMat());
+pScene.add(pMesh);
+const pArrow = new THREE.Group();
+{
+  const m = new THREE.MeshBasicMaterial({ color: 0xd6b25e });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3), m); shaft.rotation.x = Math.PI / 2; shaft.position.z = 0.15;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.1), m); head.rotation.x = Math.PI / 2; head.position.z = 0.33;
+  pArrow.add(shaft, head);
+  const disk = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.5, 48), new THREE.MeshBasicMaterial({ color: 0x8d7440, side: THREE.DoubleSide }));
+  disk.rotation.x = -Math.PI / 2; pArrow.add(disk);
+  pScene.add(pArrow);
+}
+const pCam = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
+const pOrbit = { th: 0.5, ph: 1.15, drag: false, idle: 0 };
+const pv = document.getElementById('pview');
+pv.addEventListener('pointerdown', e => { pOrbit.drag = true; pOrbit.lx = e.clientX; pOrbit.ly = e.clientY; pv.setPointerCapture(e.pointerId); });
+pv.addEventListener('pointermove', e => {
+  if (!pOrbit.drag) return;
+  pOrbit.th -= (e.clientX - pOrbit.lx) * 0.012; pOrbit.ph = clamp(pOrbit.ph - (e.clientY - pOrbit.ly) * 0.01, 0.2, 2.9);
+  pOrbit.lx = e.clientX; pOrbit.ly = e.clientY; pOrbit.idle = 0;
+});
+pv.addEventListener('pointerup', () => pOrbit.drag = false);
+
+const tScene = new THREE.Scene();
+tScene.add(new THREE.HemisphereLight(0xffffff, 0x554433, 1.3));
+const tSun = new THREE.DirectionalLight(0xfff0dd, 2); tSun.position.set(-2, 4, 3); tScene.add(tSun);
+const tMesh = new THREE.Mesh(new THREE.BufferGeometry(), makeStoneMat()); tScene.add(tMesh);
+const tCam = new THREE.PerspectiveCamera(35, 1, 0.05, 20);
+
+function renderOverlay(time) {
+  ovr.setScissorTest(false); ovr.setClearColor(0x000000, 0); ovr.clear();
+  if (st.state === 'title' || st.state === 'over') return;
+  ovr.setScissorTest(true);
+  const H0 = ovCanvas.clientHeight;
+  const view = (el, sc, cam) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.bottom < 0 || r.top > H0) return;
+    ovr.setScissor(r.left, H0 - r.bottom, r.width, r.height); ovr.setViewport(r.left, H0 - r.bottom, r.width, r.height);
+    cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+    ovr.render(sc, cam);
+  };
+  // 検分
+  const s = curStone();
+  if (s) {
+    pMesh.geometry = s.geo; pMesh.quaternion.copy(ghostQ);
+    if (!pOrbit.drag) { pOrbit.idle += 1 / 60; if (pOrbit.idle > 2) pOrbit.th += 0.006; }
+    const R = s.radius * 3.4 + 0.3;
+    pArrow.scale.setScalar(Math.max(0.6, s.radius * 2)); pArrow.position.y = -s.dims[1] * 0.0 - s.radius * 0.9;
+    pCam.position.set(Math.sin(pOrbit.th) * Math.sin(pOrbit.ph) * R, Math.cos(pOrbit.ph) * R, Math.cos(pOrbit.th) * Math.sin(pOrbit.ph) * R);
+    pCam.lookAt(0, 0, 0);
+    view(pv, pScene, pCam);
+  }
+  // 石置き場の各石（くるくる回る）
+  document.querySelectorAll('.slot .v').forEach(el => {
+    const i = +el.parentElement.dataset.i; const s = st.yard[i]; if (!s) return;
+    tMesh.geometry = s.geo; tMesh.rotation.set(0.35, time * 0.0006 + i, 0);
+    const R = 1.75 / 0.85; tCam.position.set(0, 0.25 * R * 0.6, R * 0.6);
+    tCam.lookAt(0, 0, 0);
+    tCam.fov = 30; tCam.zoom = 0.62 / Math.max(0.3, s.radius);
+    view(el, tScene, tCam);
+  });
+}
+
+// ============================================================
+//  HUD
+// ============================================================
+const BAR_DEF = [
+  ['stab', '静力学的安定'], ['dist', '荷重の分散'], ['fill', '充填（隙間）'],
+  ['grad', '大石は下に'], ['joint', '目地・控え'], ['corner', '隅角（算木）']];
+document.getElementById('bars').innerHTML = BAR_DEF.map(([k, n]) => `<div class="bar"><span>${n}</span><div class="t"><i id="b_${k}"></i></div><span id="v_${k}">—</span></div>`).join('');
+function colorFor(v) { return v >= 0.75 ? 'var(--green)' : v >= 0.5 ? 'var(--gold)' : 'var(--red)'; }
+function updateHUD() {
+  const t = Math.floor(st.time);
+  document.getElementById('iTime').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  document.getElementById('iCount').textContent = `${liveStones().filter(s => s.def.kind !== 'tsume').length} 石`;
+  document.getElementById('iMass').textContent = `${((st.phys.totalMass || 0) / 1000).toFixed(1)} t`;
+  document.getElementById('iQuake').textContent = st.quake ? '揺れておる！' : `${Math.max(0, Math.ceil(st.quakeIn))} 秒`;
+  document.getElementById('iCov').textContent = `${Math.round(st.coverage * 100)}%`;
+  document.querySelector('#prog i').style.width = `${Math.min(100, st.coverage / 0.9 * 100)}%`;
+  const sn = document.getElementById('strNum'), sv = document.getElementById('strVerdict');
+  if (st.strength == null) { sn.innerHTML = '—<small>/100</small>'; sn.style.color = ''; sv.textContent = 'まだ石が積まれておらぬ'; }
+  else {
+    const v = st.strength;
+    sn.innerHTML = `${v}<small>/100</small>`; sn.style.color = colorFor(v / 100);
+    sv.textContent = v >= 85 ? '堅牢なり ― 名城の石垣' : v >= 70 ? '良し ― 安定しておる' : v >= 55 ? '並 ― 地震が来れば危うい' : v >= 40 ? '脆い ― 崩れの兆しあり' : '危険 ― 今にも崩れそう';
+  }
+  for (const [k] of BAR_DEF) {
+    const v = st.comp[k];
+    const b = document.getElementById('b_' + k), n = document.getElementById('v_' + k);
+    if (v == null || st.strength == null) { b.style.width = '0'; n.textContent = '—'; continue; }
+    b.style.width = `${v * 100}%`; b.style.background = colorFor(v);
+    n.textContent = k === 'corner' && !st.phys.corner ? '未' : Math.round(v * 100);
+  }
+  const P = st.phys;
+  document.getElementById('phys').innerHTML = st.strength == null ? '各石の接点にかかる力を物理演算で計算し、強度を評価する。' :
+    `最大接点荷重 <b>${((P.maxF || 0) / 1000).toFixed(1)} kN</b>　摩擦利用率 <b>${Math.round((P.maxFric || 0) * 100)}%</b><br>` +
+    `充填率 <b>${Math.round((P.density || 0) * 100)}%</b>　不安定な石 <b style="color:${P.unstable ? 'var(--red)' : ''}">${P.unstable || 0}</b>　動いている石 <b>${P.moving || 0}</b>`;
+  const arr = document.querySelector('#arrive .t i');
+  const itv = arrivalInterval();
+  arr.style.width = `${clamp(1 - st.nextArr / itv) * 100}%`;
+  document.getElementById('arrT').textContent = `${Math.ceil(st.nextArr)}秒`;
+}
+function arrivalInterval() { return TYPES[st.style].interval * (1 - 0.3 * clamp(st.coverage / 0.9)); }
+
+// 石の見た目（荷重表示・不安定警告）
+const heatA = new THREE.Color(0x2a6fdb), heatB = new THREE.Color(0xf2d14b), heatC = new THREE.Color(0xd8341f);
+const dotMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5533, depthTest: false, transparent: true, opacity: 0.85 }), 800);
+dotMesh.renderOrder = 10; dotMesh.count = 0; scene.add(dotMesh);
+const mtx = new THREE.Matrix4();
+function updateStoneLooks(time) {
+  const pulse = 0.5 + 0.5 * Math.sin(time * 0.008);
+  for (const s of stones) {
+    if (s.removed) continue;
+    const mat = s.mesh.material;
+    if (st.heat && s.m.loadRatio != null && !s.fallen) {
+      const t = clamp(Math.log(Math.max(1, s.m.loadRatio)) / Math.log(10));
+      const c = t < 0.5 ? heatA.clone().lerp(heatB, t * 2) : heatB.clone().lerp(heatC, (t - 0.5) * 2);
+      if (s.m.supF < 0.5 * s.m.W) c.set(0x7a2be0); // 支えが足りない
+      mat.color.copy(c); mat.emissive.copy(c).multiplyScalar(0.25);
+    } else {
+      mat.color.set(0xffffff);
+      if (s.m.warn && !s.fallen && !st.quake) mat.emissive.setRGB(0.45 * pulse, 0.05 * pulse, 0); else mat.emissive.setRGB(0, 0, 0);
+    }
+  }
+  if (st.heat && contactDots.length) {
+    let mx = 1; for (const c of contactDots) mx = Math.max(mx, c.F);
+    const n = Math.min(800, contactDots.length);
+    for (let i = 0; i < n; i++) {
+      const c = contactDots[i]; const r = 0.015 + 0.05 * Math.sqrt(c.F / mx);
+      mtx.makeScale(r, r, r).setPosition(c.p); dotMesh.setMatrixAt(i, mtx);
+    }
+    dotMesh.count = n; dotMesh.instanceMatrix.needsUpdate = true;
+  } else dotMesh.count = 0;
+}
+
+// ============================================================
+//  入力
+// ============================================================
+const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+let downXY = null;
+canvas.addEventListener('pointermove', e => {
+  mouseHover = true;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const targets = stones.filter(s => !s.fallen).map(s => s.mesh).concat(terrainGroup.children.filter(m => m.isMesh && m.geometry.type !== 'ConeGeometry'));
+  const hit = raycaster.intersectObjects(targets, false)[0];
+  let x = null;
+  if (hit) x = hit.point.x;
+  else { const pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); const p = new THREE.Vector3(); if (raycaster.ray.intersectPlane(pl, p)) x = p.x; }
+  if (x != null && !(downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6)) gx = x;
+});
+canvas.addEventListener('pointerleave', () => mouseHover = false);
+canvas.addEventListener('pointerdown', e => { if (e.button === 0) downXY = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (e.button === 0 && downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) < 6 && e.pointerType === 'mouse') dropStone();
+  downXY = null;
+});
+
+function rotate(axis, steps) {
+  const ang = steps * Math.PI / 12; // 15°刻み
+  const ax = new THREE.Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0);
+  ghostQ.premultiply(tmpQ.setFromAxisAngle(ax, ang)).normalize();
+}
+document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+  if (b.dataset.r === 'reset') { ghostQ.identity(); return; }
+  const [a, s] = b.dataset.r.split(','); rotate(a, +s);
+});
+document.getElementById('bDrop').onclick = dropStone;
+document.getElementById('bTsume').onclick = toggleTsume;
+document.getElementById('bHeat').onclick = () => { st.heat = !st.heat; document.getElementById('bHeat').classList.toggle('on', st.heat); };
+document.getElementById('bPause').onclick = togglePause;
+function togglePause() {
+  if (st.state !== 'play') return;
+  st.paused = !st.paused; document.getElementById('bPause').classList.toggle('on', st.paused);
+  banner(st.paused ? '一時停止' : '再 開');
+}
+function camView(v) {
+  const T = { front: [[0, 2.2, 10], [0, 1.3, -1]], side: [[8.5, 2.8, 5], [WX1 - 0.8, 1.3, -1]], top: [[0.01, 10, 2.2], [0, 1, -1.2]] }[v];
+  camAnim = { from: camera.position.clone(), to: new THREE.Vector3(...T[0]), tf: controls.target.clone(), tt: new THREE.Vector3(...T[1]), t: 0 };
+}
+let camAnim = null;
+document.getElementById('bFront').onclick = () => camView('front');
+document.getElementById('bSide').onclick = () => camView('side');
+document.getElementById('bTop').onclick = () => camView('top');
+
+addEventListener('keydown', e => {
+  if (st.state !== 'play') return;
+  const k = e.key.toLowerCase(), big = e.shiftKey ? 6 : 1;
+  const fine = st.style === 'kirikomi' ? 0.01 : 0.03;
+  if (k === 'q') rotate('y', -big); else if (k === 'e') rotate('y', big);
+  else if (k === 'r') rotate('x', -big); else if (k === 'f') rotate('x', big);
+  else if (k === 'z') rotate('z', big); else if (k === 'x') rotate('z', -big);
+  else if (k === 'arrowleft' || k === 'a') gx -= e.shiftKey ? fine * 5 : fine;
+  else if (k === 'arrowright' || k === 'd') gx += e.shiftKey ? fine * 5 : fine;
+  else if (k === 'arrowup' || k === 'w') depthOff = clamp(depthOff - 0.05, -1.3, 0.2);
+  else if (k === 'arrowdown' || k === 's') depthOff = clamp(depthOff + 0.05, -1.3, 0.2);
+  else if (k === ' ' || k === 'enter') dropStone();
+  else if (k === 'c') toggleTsume();
+  else if (k === 'v') document.getElementById('bHeat').click();
+  else if (k === 'p') togglePause();
+  else if (k === 'home') camView('front');
+  else if (k === 'tab') { if (st.yard.length) selectSlot((st.sel + 1) % st.yard.length); }
+  else if (/^[1-6]$/.test(k)) selectSlot(+k - 1);
+  else return;
+  e.preventDefault();
+});
+
+// ============================================================
+//  開始・終了
+// ============================================================
+let chosen = 'nozura';
+document.querySelectorAll('.type').forEach(el => el.onclick = () => {
+  document.querySelectorAll('.type').forEach(e => e.classList.remove('sel')); el.classList.add('sel'); chosen = el.dataset.t;
+});
+document.getElementById('bStart').onclick = () => startGame(chosen);
+document.getElementById('bRetry').onclick = () => { document.getElementById('result').classList.remove('show'); document.getElementById('title').classList.add('show'); st.state = 'title'; };
+
+function startGame(style) {
+  buildWorld();
+  Object.assign(st, {
+    style, state: 'play', time: 0, yard: [], sel: 0, tsumeMode: false, tsume: TYPES[style].tsumeStart, tsumeStone: null,
+    nextArr: TYPES[style].interval, anger: 0, quakeIn: 140, quake: null, placed: 0, fallenTotal: 0, paused: false,
+    strength: null, comp: {}, phys: {}, coverage: 0, collapseCount: 0, lastCollapseT: -99, lowStrT: 0, done: false, fillAge: undefined,
+  });
+  // 初期の石：最初は根石向きの大石を混ぜる
+  st.yard.push(quarry(style, style === 'kirikomi' ? 'block' : 'large'), quarry(style), quarry(style), quarry(style, style === 'kirikomi' ? 'block' : 'large'));
+  ghostQ.identity(); gx = 0; depthOff = 0;
+  document.getElementById('tName').textContent = TYPES[style].name;
+  document.getElementById('title').classList.remove('show');
+  renderYard(); renderMood(); updatePreviewInfo();
+  lord({ nozura: '野面積の普請を命ずる。大石はまず根石に据え、隙間には間詰石を詰めよ。',
+    uchikomi: '打込接の普請じゃ。面を合わせ、目地が縦に通らぬよう積むのじゃぞ。',
+    kirikomi: '切込接の普請じゃ。寸分の隙もなく石を合わせよ。' }[style], 1);
+  camView('front');
+}
+function finish(pg) {
+  analyze(true);
+  const S = st.strength ?? 0;
+  const ok = S >= 55;
+  const grade = S >= 85 ? '名城' : S >= 70 ? '堅城' : S >= 55 ? '及第' : '普請やり直し';
+  showResult(ok ? '石垣 完成' : '検分 不合格', grade, ok ? `最大 ${pg}G の揺さぶりに耐えた。「天晴れ、見事な${TYPES[st.style].name}じゃ。褒美をとらす」` : '「これでは城は守れぬ。積み直せ！」');
+}
+function gameOver(title, msg) {
+  st.state = 'over'; ghost.visible = false; dropLine.visible = false;
+  setTimeout(() => showResult(title, '', msg, true), 1800);
+}
+function showResult(title, grade, msg, bad = false) {
+  st.state = 'over';
+  document.getElementById('resSub').textContent = bad ? '― 沙 汰 ―' : '― 検 分 ―';
+  document.getElementById('resTitle').textContent = title;
+  document.getElementById('resTitle').style.color = bad ? 'var(--red)' : '';
+  document.getElementById('resGrade').textContent = grade;
+  document.getElementById('resMsg').textContent = msg;
+  const t = Math.floor(st.time);
+  const rows = [['石垣の種類', TYPES[st.style].name], ['強度', `${st.strength ?? 0} / 100`], ['出来高', `${Math.round(st.coverage * 100)}%`],
+    ['積んだ石', `${liveStones().filter(s => s.def.kind !== 'tsume').length} 石`], ['総重量', `${((st.phys.totalMass || 0) / 1000).toFixed(1)} t`],
+    ['崩れ落ちた石', `${st.fallenTotal} 石`], ['工期', `${Math.floor(t / 60)}分${t % 60}秒`], ['殿のお怒り', `${st.anger} / 3`]];
+  document.getElementById('resGrid').innerHTML = rows.map(r => `<span>${r[0]}</span><span>${r[1]}</span>`).join('');
+  document.getElementById('result').classList.add('show');
+}
+
+// ============================================================
+//  メインループ
+// ============================================================
+let last = performance.now(), acc = 0, anaT = 0, hudT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + dt * 1.6); const k = 1 - (1 - camAnim.t) ** 3;
+    camera.position.lerpVectors(camAnim.from, camAnim.to, k); controls.target.lerpVectors(camAnim.tf, camAnim.tt, k);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  controls.update();
+  const running = (st.state === 'play' || st.state === 'over') && !st.paused && world;
+  if (running) {
+    acc += dt; let n = 0;
+    while (acc >= DT && n < 4) { stepQuake(); world.step(); acc -= DT; n++; }
+    if (n === 4) acc = 0;
+    for (const s of stones) {
+      if (s.removed) continue;
+      const t = s.body.translation(), r = s.body.rotation();
+      s.mesh.position.set(t.x, t.y, t.z); s.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    }
+    const tp = terrainBody.translation(); terrainGroup.position.set(tp.x, tp.y, tp.z);
+  }
+  if (st.state === 'play' && !st.paused) {
+    st.time += dt;
+    watchStones(dt);
+    if (st.state === 'play') {
+      st.nextArr -= dt;
+      if (st.nextArr <= 0) { deliver(); st.nextArr = arrivalInterval(); }
+      if (!st.quake && !st.done) {
+        st.quakeIn -= dt;
+        if (st.quakeIn < 4 && st.quakeIn + dt >= 4) lord('む、地鳴りがする…地震が来るぞ！', 0);
+        if (st.quakeIn <= 0) { st.quakeIn = 9999; startQuake(TYPES[st.style].quakeA * rnd(0.8, 1.2), 6); }
+      }
+      anaT += dt; if (anaT > 0.4) { anaT = 0; analyze(); }
+      // 強度が低いまま放置すると殿が気を揉む
+      if (st.strength != null && st.strength < 40 && liveStones().length > 6) {
+        st.lowStrT += dt;
+        if (st.lowStrT > 25) { st.lowStrT = 0; angerUp('このような脆い石垣で城が守れるか！'); }
+      } else st.lowStrT = 0;
+      // 完成 → 殿の検分（揺さぶり試験）
+      if (!st.done && st.coverage >= 0.9 && !st.quake) {
+        st.done = true; lord('水糸まで積み上がったか。では検分いたす。', 1);
+        setTimeout(() => { if (st.state === 'play') startQuake(TYPES[st.style].quakeA * 1.5, 7, true); }, 2000);
+      }
+    }
+    lordTimer -= dt;
+  }
+  updateGhost();
+  updateStoneLooks(now);
+  hudT += dt; if (hudT > 0.15) { hudT = 0; if (st.state !== 'title') updateHUD(); }
+  renderer.render(scene, camera);
+  renderOverlay(now);
+}
+
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight); ovr.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+});
+
+buildWorld();
+document.getElementById('loading').remove();
+document.getElementById('title').classList.add('show');
+requestAnimationFrame(frame);
+window.__game = { st, get stones() { return stones; }, world: () => world, analyze, dropStone, selectSlot, startGame, quarry, ghostQ, setGx: v => gx = v, rotate, startQuake };
+</script>
+</body>
+</html>
