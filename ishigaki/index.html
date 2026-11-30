@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>石垣奉行</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
   --panel:rgba(22,18,14,.82); --line:rgba(214,178,94,.35);
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#1a1612;color:var(--ink);
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#1a1612;color:var(--ink);
   font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
@@ -42,7 +42,9 @@ h2{margin:0 0 6px;font-size:14px;letter-spacing:.2em;color:var(--gold);font-weig
 #phys{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;font-size:11.5px;color:var(--ink-dim);line-height:1.6}
 #phys b{color:var(--ink);font-weight:700}
 /* 右：石置き場 */
-#yard{right:12px;top:12px;padding:10px 12px;width:268px}
+#dock{position:fixed;right:12px;top:12px;width:268px;z-index:10;display:flex;flex-direction:column;gap:8px}
+#dock .panel{position:static}
+#yard{padding:10px 12px}
 #arrive{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-dim);margin-bottom:6px}
 #arrive .t{flex:1;height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
 #arrive .t i{display:block;height:100%;width:0;background:var(--gold)}
@@ -56,13 +58,15 @@ h2{margin:0 0 6px;font-size:14px;letter-spacing:.2em;color:var(--gold);font-weig
 .slot.tsume{border-style:dashed}
 #yardWarn{font-size:12px;color:var(--red);height:16px;margin-top:4px;text-align:center}
 /* 検分 */
-#insp{right:12px;top:330px;padding:10px 12px;width:268px}
-#pview{height:190px;border-radius:5px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);cursor:grab;position:relative}
+#insp{padding:10px 12px}
+#nudge{display:none;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
+@media (pointer:coarse){#nudge{display:grid}}
+#pview{height:190px;touch-action:none;border-radius:5px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);cursor:grab;position:relative}
 #pview .hint{position:absolute;left:6px;bottom:4px;font-size:10.5px;color:var(--ink-dim)}
 #pinfo{font-size:12.5px;margin:6px 0;line-height:1.6;color:var(--ink-dim)}
 #pinfo b{color:var(--ink)}
 .rot{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-button{font-family:inherit;background:rgba(214,178,94,.12);color:var(--ink);border:1px solid var(--line);
+button{touch-action:manipulation;font-family:inherit;background:rgba(214,178,94,.12);color:var(--ink);border:1px solid var(--line);
   border-radius:4px;padding:5px 4px;font-size:12px;cursor:pointer}
 button:hover{background:rgba(214,178,94,.25)}
 button.main{background:linear-gradient(#a3332a,#7d2219);border-color:#d0533f;font-weight:700;letter-spacing:.2em}
@@ -104,6 +108,77 @@ button.main:hover{filter:brightness(1.15)}
   letter-spacing:.3em;color:#fff;text-shadow:0 0 18px #000,0 0 4px #000;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
 #banner.show{opacity:1}
 #banner small{display:block;text-align:center;font-size:18px;letter-spacing:.2em;color:var(--gold)}
+/* ---- スマホ・小さい画面 ---- */
+@media (max-width:760px),(max-height:520px){
+  #left{width:132px;left:max(6px,env(safe-area-inset-left));top:max(6px,env(safe-area-inset-top));gap:5px}
+  #info{padding:6px 9px}
+  #info .ttl{font-size:14px;letter-spacing:.08em}
+  #info .ttl small{font-size:11px;margin-left:4px}
+  #info .row{font-size:11px;margin-top:1px}
+  #info .row.mh{display:none}
+  #str{padding:6px 9px;cursor:pointer}
+  #str h2{display:none}
+  #strNum{font-size:30px}
+  #strNum small{font-size:12px}
+  #strVerdict{font-size:11px;margin:0}
+  #bars{display:none;margin-top:4px}
+  #str.open #bars{display:block}
+  .bar{font-size:10.5px;margin:2px 0;grid-template-columns:26px 1fr 20px;gap:4px}
+  #viewBtns{left:auto;right:max(6px,env(safe-area-inset-right));transform:none;top:max(6px,env(safe-area-inset-top));gap:4px}
+  #viewBtns button{padding:5px 6px;font-size:11px;min-width:30px}
+  h2{font-size:12px;margin-bottom:4px}
+  #slots .slot .k,#slots .slot .w{font-size:9.5px}
+  #yardWarn{height:auto;margin:0}
+  #pinfo{font-size:11px;margin:3px 0;line-height:1.4}
+  .rot button,#nudge button,#actions button{padding:6px 2px;font-size:13px}
+  #actions{margin-top:4px;gap:4px}
+  #lord{width:auto;min-width:0;min-height:0;padding:6px 10px 6px 48px;transition:opacity .4s}
+  #lord.idle{opacity:0;pointer-events:none}
+  #lordFace{width:32px;height:32px;font-size:16px;left:8px}
+  #lordName{font-size:10px}
+  #lordMsg{font-size:13px;min-height:0}
+  #banner{font-size:34px}
+  #banner small{font-size:13px}
+  .card h1{font-size:40px}
+  .types{gap:8px;margin:14px 0}
+  .type{padding:10px 6px}
+  .type h3{font-size:17px;letter-spacing:.05em}
+  .refCard{padding:16px 14px}
+  .refCard td:first-child{white-space:normal;width:30%}
+}
+/* 縦長のスマホ：石置き場と検分を画面下にまとめる */
+@media (max-width:760px) and (orientation:portrait){
+  #dock{left:0;right:0;top:auto;bottom:0;width:auto;gap:0;
+    padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+    background:var(--panel);border-top:1px solid var(--line);flex-direction:column}
+  #dock .panel{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0}
+  #yard h2{display:none}
+  #arrive{margin-bottom:4px;font-size:10px}
+  #slots{grid-template-columns:repeat(6,1fr);gap:4px}
+  .slot{height:50px}
+  #yardWarn{position:absolute;right:10px;top:2px;font-size:10px}
+  #insp{display:grid;grid-template-columns:110px 1fr;gap:0 8px;margin-top:6px}
+  #insp h2{display:none}
+  #pview{grid-row:1 / span 4;height:118px}
+  #pinfo{margin:0}
+  #lord{left:6px;right:6px;transform:none;bottom:calc(var(--dockH,200px) + 6px)}
+}
+/* 横向きのスマホ：右側に細くまとめる */
+@media (max-height:520px) and (orientation:landscape){
+  #dock{right:max(6px,env(safe-area-inset-right));top:6px;bottom:6px;width:236px;gap:5px;overflow:auto}
+  #slots{grid-template-columns:repeat(3,1fr);gap:4px}
+  #yard h2{font-size:11px;margin-bottom:2px}
+  .rot button,#nudge button,#actions button{padding:4px 2px;font-size:12px}
+  #yard,#insp{padding:6px 8px}
+  #arrive{margin-bottom:3px}
+  .slot{height:46px}
+  #insp{display:grid;grid-template-columns:96px 1fr;gap:0 6px}
+  #insp h2{display:none}
+  #pview{grid-row:1 / span 4;height:104px}
+  #lord{left:calc(132px + 16px);right:calc(236px + 16px);transform:none;bottom:6px}
+  #viewBtns{right:calc(236px + 16px)}
+  #viewBtns button{padding:4px 5px;min-width:26px}
+}
 /* 画面 */
 .screen{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at center,rgba(30,24,18,.86),rgba(10,8,6,.96));overflow:auto;padding:16px}
@@ -153,9 +228,9 @@ button.main:hover{filter:brightness(1.15)}
 <div id="left">
 <div id="info" class="panel">
   <div class="ttl">石垣奉行<small id="tName">野面積</small></div>
-  <div class="row">工期<b id="iTime">0:00</b></div>
-  <div class="row">石<b><span id="iCount">0</span>・<span id="iMass">0.0 t</span></b></div>
-  <div class="row">間詰石<b id="iTsume">0</b></div>
+  <div class="row mh">工期<b id="iTime">0:00</b></div>
+  <div class="row mh">石<b><span id="iCount">0</span>・<span id="iMass">0.0 t</span></b></div>
+  <div class="row mh">間詰石<b id="iTsume">0</b></div>
   <div class="row">地震<b id="iQuake">—</b></div>
   <div class="row">出来高<b id="iCov">0%</b></div>
   <div id="prog"><i></i></div>
@@ -169,6 +244,7 @@ button.main:hover{filter:brightness(1.15)}
 </div>
 </div>
 
+<div id="dock">
 <div id="yard" class="panel">
   <h2>石置き場 <span id="yCnt" style="color:var(--ink-dim);font-weight:500;letter-spacing:0"></span></h2>
   <div id="arrive" title="次の石が届くまで"><div class="t"><i></i></div><span id="arrT"></span></div>
@@ -186,10 +262,15 @@ button.main:hover{filter:brightness(1.15)}
     <button data-r="z,-1" title="左に傾ける（Z）">↶</button><button data-r="z,1" title="右に傾ける（X）">↷</button>
     <button data-r="y,6" title="90°回す（Shift+E）">90°</button><button data-r="reset" title="向きを戻す">↺</button>
   </div>
+  <div id="nudge">
+    <button data-n="x,-1" title="左へ">◀</button><button data-n="x,1" title="右へ">▶</button>
+    <button data-n="z,-1" title="奥へ">奥</button><button data-n="z,1" title="手前へ">前</button>
+  </div>
   <div id="actions">
     <button id="bTsume" title="間詰石（C）">間詰石</button>
     <button id="bDrop" class="main" title="Space">積む</button>
   </div>
+</div>
 </div>
 
 <div id="lord" class="panel">
@@ -234,6 +315,7 @@ button.main:hover{filter:brightness(1.15)}
         <tr><td>V</td><td>荷重表示</td></tr>
         <tr><td>P / Home / ?</td><td>一時停止 / 正面 / この画面</td></tr>
       </table>
+      <p><b>スマホ</b>：タップで置く場所 →「積む」。1本指で石垣を回す、2本指で寄る・動かす。◀ ▶ で左右、奥・前で奥行き。強度の欄をタップすると内訳。</p>
       <p>右上の「検分」で選んだ石をドラッグすると、どの角度からでも確かめられる。金色の矢印が石垣の正面。</p></section>
     <section><h3>石垣の種類</h3>
       <table>
@@ -315,7 +397,8 @@ const YARD_CAP = 6;
 // ============================================================
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(IS_TOUCH ? 1.5 : 2, devicePixelRatio));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -324,7 +407,7 @@ renderer.toneMappingExposure = 1.05;
 
 const ovCanvas = document.getElementById('ov');
 const ovr = new THREE.WebGLRenderer({ canvas: ovCanvas, antialias: true, alpha: true });
-ovr.setPixelRatio(Math.min(2, devicePixelRatio));
+ovr.setPixelRatio(Math.min(IS_TOUCH ? 1.5 : 2, devicePixelRatio));
 ovr.setSize(innerWidth, innerHeight);
 ovr.toneMapping = THREE.ACESFilmicToneMapping;
 
@@ -353,7 +436,7 @@ scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x6b5a40, 0.9));
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
 sun.position.set(-6, 12, 9);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -3, near: 1, far: 40 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 scene.add(sun);
@@ -1258,21 +1341,28 @@ function updateStoneLooks(time) {
 // ============================================================
 const raycaster = new THREE.Raycaster(); const ndc = new THREE.Vector2();
 let downXY = null;
-canvas.addEventListener('pointermove', e => {
-  mouseHover = true;
-  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+function pickX(cx, cy) {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const targets = stones.filter(s => !s.fallen).map(s => s.mesh).concat(terrainGroup.children.filter(m => m.isMesh && m.geometry.type !== 'ConeGeometry'));
   const hit = raycaster.intersectObjects(targets, false)[0];
   let x = null;
   if (hit) x = hit.point.x;
   else { const pl = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); const p = new THREE.Vector3(); if (raycaster.ray.intersectPlane(pl, p)) x = p.x; }
+  return x;
+}
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return; // タッチはタップした場所に置く
+  mouseHover = true;
+  const x = pickX(e.clientX, e.clientY);
   if (x != null && !(downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6)) gx = x;
 });
 canvas.addEventListener('pointerleave', () => mouseHover = false);
 canvas.addEventListener('pointerdown', e => { if (e.button === 0) downXY = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => {
-  if (e.button === 0 && downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) < 6 && e.pointerType === 'mouse') dropStone();
+  const tap = e.button === 0 && downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) < 8;
+  if (tap && e.pointerType === 'mouse') dropStone();
+  else if (tap) { const x = pickX(e.clientX, e.clientY); if (x != null) gx = x; } // スマホ：タップで置き場所、「積む」で積む
   downXY = null;
 });
 
@@ -1286,6 +1376,12 @@ document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
   const [a, s] = b.dataset.r.split(','); rotate(a, +s);
 });
 document.getElementById('bDrop').onclick = dropStone;
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+  const [a, d] = b.dataset.n.split(',');
+  if (a === 'x') gx += +d * (st.style === 'kirikomi' ? 0.02 : 0.05);
+  else depthOff = clamp(depthOff + +d * 0.05, -1.3, 0.2);
+});
+document.getElementById('str').onclick = () => document.getElementById('str').classList.toggle('open');
 document.getElementById('bTsume').onclick = toggleTsume;
 document.getElementById('bHeat').onclick = () => { st.heat = !st.heat; document.getElementById('bHeat').classList.toggle('on', st.heat); };
 document.getElementById('bPause').onclick = togglePause;
@@ -1294,8 +1390,14 @@ function togglePause() {
   st.paused = !st.paused; document.getElementById('bPause').classList.toggle('on', st.paused);
   banner(st.paused ? '一時停止' : '再 開');
 }
+// 画面の縦横比に合わせて引きの距離を決める（縦長のスマホでも石垣の幅が収まる）
+function viewScale() {
+  const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+  return Math.max(1, 3.9 / Math.tan(half) / 10);
+}
 function camView(v) {
-  const T = { front: [[0, 2.2, 10], [0, 1.3, -1]], side: [[8.5, 2.8, 5], [WX1 - 0.8, 1.3, -1]], top: [[0.01, 10, 2.2], [0, 1, -1.2]] }[v];
+  const k = viewScale();
+  const T = { front: [[0, 2.2 * k, 10 * k], [0, 1.3, -1]], side: [[8.5 * k, 2.8 * k, 5 * k], [WX1 - 0.8, 1.3, -1]], top: [[0.01, 10 * k, 2.2], [0, 1, -1.2]] }[v];
   camAnim = { from: camera.position.clone(), to: new THREE.Vector3(...T[0]), tf: controls.target.clone(), tt: new THREE.Vector3(...T[1]), t: 0 };
 }
 let camAnim = null;
@@ -1366,7 +1468,7 @@ function startGame(style) {
   document.getElementById('title').classList.remove('show');
   renderYard(); renderMood(); updatePreviewInfo();
   lord(`${TYPES[style].name}の普請を命ずる。`, 1);
-  camView('front');
+  layoutView(); camView('front');
 }
 function finish(pg) {
   analyze(true);
@@ -1443,6 +1545,7 @@ function frame(now) {
       }
     }
     lordTimer -= dt;
+    document.getElementById('lord').classList.toggle('idle', lordTimer < 0);
   }
   updateGhost();
   updateStoneLooks(now);
@@ -1451,10 +1554,24 @@ function frame(now) {
   renderOverlay(now);
 }
 
+// 画面の大きさが変わったら描画と視点を合わせる。縦長スマホでは下の操作盤の分だけ視野の中心を上げる
+function layoutView() {
+  const W = innerWidth, Hh = innerHeight;
+  renderer.setSize(W, Hh); ovr.setSize(W, Hh);
+  const dh = W <= 760 && W < Hh ? document.getElementById('dock').offsetHeight : 0;
+  document.documentElement.style.setProperty('--dockH', dh + 'px');
+  camera.fov = W < Hh ? 50 : 42;
+  camera.aspect = W / (Hh + dh);
+  if (dh > 0) camera.setViewOffset(W, Hh + dh, 0, dh, W, Hh); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+let lastW = 0, lastH = 0;
 addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight); ovr.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  layoutView();
+  if (Math.abs(innerWidth - lastW) > 80 || Math.abs(innerHeight - lastH) > 160) { camView('front'); }
+  lastW = innerWidth; lastH = innerHeight;
 });
+layoutView(); lastW = innerWidth; lastH = innerHeight;
 
 buildWorld();
 document.getElementById('loading').remove();
