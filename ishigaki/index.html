@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1612;color:var(--in
   box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:10;backdrop-filter:blur(3px)}
 h2{margin:0 0 6px;font-size:14px;letter-spacing:.2em;color:var(--gold);font-weight:700}
 /* 左上：普請情報 */
-#left{position:fixed;left:12px;top:12px;z-index:10;display:flex;flex-direction:column;gap:8px;width:250px}
+#left{position:fixed;left:12px;top:12px;z-index:10;display:flex;flex-direction:column;gap:8px;width:200px}
 #left .panel{position:static}
 #info{padding:10px 14px}
 #info .ttl{font-size:22px;font-weight:800;letter-spacing:.15em}
@@ -35,7 +35,7 @@ h2{margin:0 0 6px;font-size:14px;letter-spacing:.2em;color:var(--gold);font-weig
 #strNum{font-size:54px;font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
 #strNum small{font-size:18px;color:var(--ink-dim);margin-left:4px}
 #strVerdict{text-align:center;font-size:13px;margin:2px 0 8px;color:var(--ink-dim);letter-spacing:.1em}
-.bar{display:grid;grid-template-columns:96px 1fr 28px;align-items:center;gap:6px;font-size:12px;margin:4px 0}
+.bar{display:grid;grid-template-columns:34px 1fr 28px;align-items:center;gap:6px;font-size:12px;margin:4px 0}
 .bar .t{height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
 .bar .t i{display:block;height:100%;width:0;border-radius:4px;transition:width .4s}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-dim)}
@@ -84,6 +84,22 @@ button.main:hover{filter:brightness(1.15)}
 #viewBtns{position:fixed;left:50%;transform:translateX(-50%);top:12px;z-index:10;display:flex;gap:6px}
 #viewBtns button{background:var(--panel)}
 #viewBtns button.on{border-color:var(--gold);color:var(--gold)}
+.q{font-weight:800;min-width:32px}
+#viewBtns button.q{color:var(--gold)}
+.startRow{display:flex;gap:10px;justify-content:center;align-items:center}
+.startRow .q{padding:10px 18px}
+.types .type{text-align:center}
+.type small{color:var(--gold);font-size:12px}
+.type h3{margin-bottom:2px}
+.refCard{position:relative;max-width:760px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:22px 26px;max-height:calc(100vh - 32px);overflow:auto;text-align:left}
+.refCard h1{margin:0 0 6px;font-size:28px;letter-spacing:.3em}
+.refCard h3{margin:16px 0 6px;color:var(--gold);font-size:15px;letter-spacing:.15em}
+.refCard p{margin:4px 0;font-size:13.5px;line-height:1.75;color:var(--ink)}
+.refCard table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.6}
+.refCard td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.refCard td:first-child{white-space:nowrap;color:var(--gold);width:1%}
+.refCard .red{color:var(--red)}
+.refCard .close{position:absolute;right:12px;top:12px;width:34px;height:34px;font-size:16px}
 #banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:30;font-size:56px;font-weight:800;
   letter-spacing:.3em;color:#fff;text-shadow:0 0 18px #000,0 0 4px #000;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap}
 #banner.show{opacity:1}
@@ -126,70 +142,62 @@ button.main:hover{filter:brightness(1.15)}
 <canvas id="ov"></canvas>
 
 <div id="viewBtns">
-  <button id="bFront" title="Home">正面</button>
-  <button id="bSide">隅角</button>
-  <button id="bTop">上から</button>
-  <button id="bHeat" title="V">荷重表示 (V)</button>
-  <button id="bPause" title="P">一時停止 (P)</button>
+  <button id="bFront" title="正面から見る（Home）">正面</button>
+  <button id="bSide" title="隅角を見る">隅角</button>
+  <button id="bTop" title="上から見る">上</button>
+  <button id="bHeat" title="荷重表示（V）">荷重</button>
+  <button id="bPause" title="一時停止（P）">Ⅱ</button>
+  <button id="bRef" class="q" title="遊び方・リファレンス（?）">？</button>
 </div>
 
 <div id="left">
 <div id="info" class="panel">
   <div class="ttl">石垣奉行<small id="tName">野面積</small></div>
   <div class="row">工期<b id="iTime">0:00</b></div>
-  <div class="row">積んだ石<b id="iCount">0 石</b></div>
-  <div class="row">総重量<b id="iMass">0.0 t</b></div>
+  <div class="row">石<b><span id="iCount">0</span>・<span id="iMass">0.0 t</span></b></div>
   <div class="row">間詰石<b id="iTsume">0</b></div>
-  <div class="row">次の地震まで<b id="iQuake">—</b></div>
-  <div class="row">石垣の出来高<b id="iCov">0%</b></div>
+  <div class="row">地震<b id="iQuake">—</b></div>
+  <div class="row">出来高<b id="iCov">0%</b></div>
   <div id="prog"><i></i></div>
 </div>
 
 <div id="str" class="panel">
-  <h2>石垣の強度</h2>
+  <h2>強度</h2>
   <div id="strNum">—<small>/100</small></div>
-  <div id="strVerdict">まだ石が積まれておらぬ</div>
+  <div id="strVerdict"></div>
   <div id="bars"></div>
-  <div id="phys"></div>
 </div>
 </div>
 
 <div id="yard" class="panel">
   <h2>石置き場 <span id="yCnt" style="color:var(--ink-dim);font-weight:500;letter-spacing:0"></span></h2>
-  <div id="arrive">石切場より<div class="t"><i></i></div><span id="arrT"></span></div>
+  <div id="arrive" title="次の石が届くまで"><div class="t"><i></i></div><span id="arrT"></span></div>
   <div id="slots"></div>
   <div id="yardWarn"></div>
 </div>
 
 <div id="insp" class="panel">
-  <h2>石の検分</h2>
-  <div id="pview"><span class="hint">ドラッグで石を回して検分</span></div>
+  <h2>検分</h2>
+  <div id="pview" title="ドラッグで回して見る"></div>
   <div id="pinfo"></div>
   <div class="rot">
-    <button data-r="y,-1" title="Q">⟲ 水平</button><button data-r="y,1" title="E">⟳ 水平</button>
-    <button data-r="x,-1" title="R">⤒ 起こす</button><button data-r="x,1" title="F">⤓ 倒す</button>
-    <button data-r="z,-1" title="Z">↶ 傾け</button><button data-r="z,1" title="X">↷ 傾け</button>
-    <button data-r="y,6" title="Shift+E">90° 回す</button><button data-r="reset">向き戻し</button>
+    <button data-r="y,-1" title="水平に回す（Q）">⟲</button><button data-r="y,1" title="水平に回す（E）">⟳</button>
+    <button data-r="x,-1" title="起こす（R）">⤒</button><button data-r="x,1" title="倒す（F）">⤓</button>
+    <button data-r="z,-1" title="左に傾ける（Z）">↶</button><button data-r="z,1" title="右に傾ける（X）">↷</button>
+    <button data-r="y,6" title="90°回す（Shift+E）">90°</button><button data-r="reset" title="向きを戻す">↺</button>
   </div>
   <div id="actions">
-    <button id="bTsume" title="C">間詰石 (C)</button>
+    <button id="bTsume" title="間詰石（C）">間詰石</button>
     <button id="bDrop" class="main" title="Space">積む</button>
   </div>
 </div>
 
 <div id="lord" class="panel">
   <div id="lordFace">殿</div>
-  <div id="lordName"><span>城主様</span><span id="mood">ご立腹 <span></span><span></span><span></span></span></div>
+  <div id="lordName"><span>城主様</span><span id="mood" title="殿のお怒り（3つでお役御免）">怒 <span></span><span></span><span></span></span></div>
   <div id="lordMsg">…</div>
 </div>
 
-<div id="help" class="panel">
-  <b>マウス移動</b> 置く位置 ／ <b>クリック</b> 積む<br>
-  <b>ドラッグ</b> 石垣を回す ／ <b>右ドラッグ</b> 移動 ／ <b>ホイール</b> 寄る<br>
-  <b>← →</b> 微調整 ／ <b>↑ ↓ (W S)</b> 奥行き<br>
-  <b>Q E</b> 水平回転 ／ <b>R F</b> 前後 ／ <b>Z X</b> 左右（Shiftで90°）<br>
-  <b>1〜6</b> 石を選ぶ ／ <b>C</b> 間詰石 ／ <b>Space</b> 積む ／ <b>V</b> 荷重表示
-</div>
 
 <div id="banner"></div>
 
@@ -197,22 +205,61 @@ button.main:hover{filter:brightness(1.15)}
   <div class="card">
     <h1>石垣奉行</h1>
     <div class="sub">― 城 普 請 の 段 ―</div>
-    <p>そなたは石垣奉行。石切場から次々に運ばれてくる石を見極め、どこにどう積むかを差配せよ。<br>
-    石の重さ・形・接し方は物理演算で計算される。荷重が偏り、支えの悪い石は滑り、転び、やがて石垣は崩れる。<br>
-    石置き場が溢れれば殿のお叱りを受け、三度怒らせれば<b style="color:var(--red)">お役御免</b>じゃ。</p>
     <div class="types" id="types">
-      <div class="type sel" data-t="nozura"><h3>野面積<small>のづらづみ</small></h3><div>加工しない自然石を積む。小ぶりな石が多く、隙間には<b>間詰石</b>を詰めて安定させる。しっかりした大石は最下段の<b>根石</b>に据えたい。<br>難易度：★★☆</div></div>
-      <div class="type" data-t="uchikomi"><h3>打込接<small>うちこみはぎ</small></h3><div>石の角や面を叩いて整え、接する面を合わせて積む。隙間は減るが、目地の通り（芋目地）に気をつけよ。<br>難易度：★★★</div></div>
-      <div class="type" data-t="kirikomi"><h3>切込接<small>きりこみはぎ</small></h3><div>方形に切り揃えた石を隙間なく積む。間詰石は使えぬ。わずかなずれも許されぬ精密な普請。<br>難易度：★★★★</div></div>
+      <div class="type sel" data-t="nozura"><h3>野面積</h3><small>自然石</small><div>★★☆</div></div>
+      <div class="type" data-t="uchikomi"><h3>打込接</h3><small>粗加工石</small><div>★★★</div></div>
+      <div class="type" data-t="kirikomi"><h3>切込接</h3><small>切石</small><div>★★★★</div></div>
     </div>
-    <p style="font-size:13px">右端は<b style="color:var(--gold)">隅角</b>。細長い<b>角石</b>の長辺を、段ごとに正面向き・側面向きと交互に組む<b>算木積み</b>にせねば角は弱い。<br>
-    石垣は後ろへ反る<b>勾配</b>に沿わせ、奥行き（<b>控え</b>）を長く取るほど強い。白い水糸の高さ（3m）まで積み上げれば完成、殿の検分（地震試験）を受ける。</p>
-    <div class="keys">
-      <div><b>マウス移動</b>置き場所を選ぶ</div><div><b>クリック / Space</b>石を積む</div>
-      <div><b>ドラッグ</b>石垣を回して見る</div><div><b>Q E / R F / Z X</b>石の向き（Shift=90°）</div>
-      <div><b>← → ↑ ↓</b>位置・奥行きの微調整</div><div><b>1〜6 / C</b>石の選択 / 間詰石</div>
-    </div>
-    <button class="main big" id="bStart">普請 開始</button>
+    <div class="startRow"><button class="main big" id="bStart">普請 開始</button><button class="big q" id="bRef2" title="遊び方">？</button></div>
+  </div>
+</div>
+
+<div id="ref" class="screen">
+  <div class="refCard">
+    <button id="bRefClose" class="close" title="閉じる（Esc）">✕</button>
+    <h1>遊び方</h1>
+    <section><h3>目的</h3>
+      <p>石切場から届く石を、どこにどう積むか差配する。白い水糸（高さ3m）まで積むと殿の検分（揺さぶり試験）。強度55以上で完成。</p>
+      <p>石置き場は6個まで。溢れる・石垣が崩れる・脆いまま放置すると殿が怒る。怒り3つで<b class="red">お役御免</b>。</p></section>
+    <section><h3>操作</h3>
+      <table>
+        <tr><td>マウス移動</td><td>置く位置（石の前面は勾配に自動で揃う）</td></tr>
+        <tr><td>クリック / Space</td><td>積む</td></tr>
+        <tr><td>ドラッグ / 右ドラッグ / ホイール</td><td>石垣を回す / 動かす / 寄る</td></tr>
+        <tr><td>← →</td><td>位置の微調整（Shiftで大きく）</td></tr>
+        <tr><td>↑ ↓（W S）</td><td>奥行き</td></tr>
+        <tr><td>Q E / R F / Z X</td><td>石の向き（15°ずつ・Shiftで90°）</td></tr>
+        <tr><td>1〜6 / Tab</td><td>石を選ぶ</td></tr>
+        <tr><td>C</td><td>間詰石に切り替え</td></tr>
+        <tr><td>V</td><td>荷重表示</td></tr>
+        <tr><td>P / Home / ?</td><td>一時停止 / 正面 / この画面</td></tr>
+      </table>
+      <p>右上の「検分」で選んだ石をドラッグすると、どの角度からでも確かめられる。金色の矢印が石垣の正面。</p></section>
+    <section><h3>石垣の種類</h3>
+      <table>
+        <tr><td>野面積</td><td>自然石のみ。小ぶりな石が多い。隙間に間詰石を詰める（1石積むごとに2個補充）。大石は最下段の根石に。</td></tr>
+        <tr><td>打込接</td><td>角と面を叩いて整えた粗加工石。間詰石は1個ずつ補充。縦の目地が通らないように。</td></tr>
+        <tr><td>切込接</td><td>方形の切石。間詰石なし。微調整が細かく、隙間なく合わせる。</td></tr>
+      </table></section>
+    <section><h3>強度（100点）</h3>
+      <p>石の動きは物理演算（花崗岩 2,650kg/m³・摩擦係数0.65・重力9.81m/s²）。各石の接点にかかる力から0.4秒ごとに評価する。</p>
+      <table>
+        <tr><td>安定 30</td><td>重心が支えの範囲の内側にあるか。滑らずにいるのに摩擦をどれだけ使っているか。</td></tr>
+        <tr><td>分散 20</td><td>支える面が広く、支点が多いか。点で受けると弱い。</td></tr>
+        <tr><td>充填 15</td><td>石垣の内部が石で埋まっているか。</td></tr>
+        <tr><td>配置 10</td><td>重い石ほど下の段にあるか。</td></tr>
+        <tr><td>目地 10</td><td>縦の継ぎ目が上下で揃っていないか（芋目地）。前に出すぎていないか。奥行き（控え）が長いか。</td></tr>
+        <tr><td>隅角 15</td><td>右端の角の組み方（下記）。</td></tr>
+      </table>
+      <p>赤く光る石は不安定。動いている石があると強度が下がる。</p></section>
+    <section><h3>隅角と算木積み</h3>
+      <p>右端の金色の範囲が隅角。細長く重い角石を角まで届かせ、長辺を段ごとに正面向き・側面向きと交互に組む。</p></section>
+    <section><h3>勾配と控え</h3>
+      <p>石垣は高さ1mにつき30cm後ろへ反る。前面をこの線に揃え、奥行きを長く取るほど強い。</p></section>
+    <section><h3>地震</h3>
+      <p>約2分ごとに地面が実際に揺れる。強度が低いと崩れる。耐えると殿の怒りが1つ減る。</p></section>
+    <section><h3>荷重表示（V）</h3>
+      <p>青＝自重だけ、黄・赤＝上の石を多く支えている、紫＝支えが足りない。赤い点は接点で、大きいほど力が強い。</p></section>
   </div>
 </div>
 
@@ -412,7 +459,7 @@ function buildWorld() {
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, H + 0.5, 0.07), postMat); p.position.set(x, (H + 0.5) / 2, zF(H) + 0.25); p.castShadow = true; terrainGroup.add(p);
   }
   // 隅角の表示
-  const lab = makeLabel('隅角（算木積み）'); lab.position.set(WX1 - 0.3, H + 0.55, zF(H)); terrainGroup.add(lab);
+  const lab = makeLabel('隅角'); lab.position.set(WX1 - 0.3, H + 0.55, zF(H)); terrainGroup.add(lab);
   const cz = new THREE.Mesh(new THREE.PlaneGeometry(WX1 - CORNER_X, DEPTH + 0.6), new THREE.MeshBasicMaterial({ color: 0xd6b25e, transparent: true, opacity: 0.18, depthWrite: false }));
   cz.rotation.x = -Math.PI / 2; cz.position.set((CORNER_X + WX1) / 2, 0.01, -DEPTH / 2 + 0.2); terrainGroup.add(cz);
 
@@ -433,7 +480,7 @@ function makeLabel(text) {
 // ============================================================
 //  石の生成（石切場）
 // ============================================================
-const KIND_LABEL = { small: '築石（小）', medium: '築石', large: '大石・根石向き', kado: '角石（算木）', tsume: '間詰石', block: '築石' };
+const KIND_LABEL = { small: '小石', medium: '築石', large: '大石', kado: '角石', tsume: '間詰石', block: '切石' };
 
 function gaussDir() {
   let v; do { v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); } while (v.lengthSq() > 1 || v.lengthSq() < 0.01);
@@ -582,7 +629,6 @@ function quarry(style, forceKind) {
     s.kind = kind; s.style = style; s.material = Q.material;
     if (kind === 'block' && s.mass > 3300) s.kind = 'large';
     s.label = KIND_LABEL[s.kind] || '築石';
-    if (style === 'nozura' && s.kind === 'medium' && s.V < 0.09 * 2.74) s.label = '築石（小）';
     return s;
   }
   return null;
@@ -655,10 +701,10 @@ function updateGhost() {
 function dropStone() {
   if (st.state !== 'play' || st.paused) return;
   const s = curStone();
-  if (!s) { lord('積む石が無いぞ。石切場からの到着を待て。', 0); return; }
+  if (!s) { lord('石が無いぞ。', 0); return; }
   updateGhost();
-  if (!ghostState.valid) { lord('そこには据えられぬ。水糸より高く積むでない。', 0); return; }
-  if (st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きておる。', 0); return; }
+  if (!ghostState.valid) { lord('そこには置けぬ。', 0); return; }
+  if (st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きた。', 0); return; }
   const p = ghostState.pos;
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
     .setTranslation(p.x, p.y, p.z).setRotation({ x: ghostQ.x, y: ghostQ.y, z: ghostQ.z, w: ghostQ.w })
@@ -958,7 +1004,7 @@ function watchStones(dt) {
       gameOver('石垣崩落', `${n}石もの石が崩れ落ちた。石垣奉行の任を解く。`);
     } else {
       banner('崩 落', `${n}石 落ちる`);
-      angerUp(n >= 3 ? '何たることじゃ！石垣が崩れておるではないか！' : '石が転げ落ちたぞ。据え方が甘い！');
+      angerUp(n >= 3 ? '石垣が崩れたぞ！' : '石が落ちたぞ！');
     }
   }
 }
@@ -968,7 +1014,7 @@ function watchStones(dt) {
 // ============================================================
 function startQuake(A, T, final = false) {
   st.quake = { t: 0, A, T, final, f: rnd(1.6, 2.4), ph: rnd(0, 6) };
-  banner(final ? '検 分' : '地 震', final ? '殿による揺さぶり試験' : '石垣が揺さぶられる');
+  banner(final ? '検 分' : '地 震');
 }
 function stepQuake() {
   const q = st.quake; if (!q) { terrainBody.setNextKinematicTranslation({ x: 0, y: 0, z: 0 }); return; }
@@ -992,7 +1038,7 @@ function quakeAfter(final, pg) {
   analyze(true);
   if (st.lastCollapseT < st.time - 6) {
     if (st.anger > 0) st.anger--; renderMood();
-    lord(`最大加速度 ${pg}G の揺れにも耐えたか。見事な石垣じゃ。`, 1);
+    lord(`${pg}Gの揺れに耐えた。見事じゃ。`, 1);
   }
   st.quakeIn = rnd(110, 150);
 }
@@ -1026,8 +1072,8 @@ function deliver() {
   const s = quarry(st.style);
   if (!s) return;
   if (st.yard.length >= YARD_CAP) {
-    document.getElementById('yardWarn').textContent = '石置き場が溢れた！';
-    angerUp('石置き場が溢れておるではないか！差配が遅いぞ！');
+    document.getElementById('yardWarn').textContent = '溢れた！';
+    angerUp('石置き場が溢れておる！');
     st.yard.shift(); st.sel = Math.max(0, st.sel - 1);
   }
   st.yard.push(s);
@@ -1046,7 +1092,7 @@ function renderYard() {
     slotsEl.appendChild(d);
   }
   document.getElementById('yCnt').textContent = `${st.yard.length} / ${YARD_CAP}`;
-  document.getElementById('yardWarn').textContent = st.yard.length >= YARD_CAP ? '満杯！次の搬入で溢れる' : st.yard.length >= YARD_CAP - 1 ? 'まもなく満杯' : '';
+  document.getElementById('yardWarn').textContent = st.yard.length >= YARD_CAP ? '満杯' : '';
   document.getElementById('iTsume').textContent = st.style === 'kirikomi' ? '使用不可' : `${st.tsume} 個`;
   document.getElementById('bTsume').classList.toggle('main', st.tsumeMode);
 }
@@ -1055,8 +1101,8 @@ function selectSlot(i) {
   st.tsumeMode = false; st.sel = i; ghostQ.identity(); renderYard(); updatePreviewInfo();
 }
 function toggleTsume() {
-  if (st.style === 'kirikomi') { lord('切込接に間詰石は用いぬ。石を隙間なく合わせよ。', 0); return; }
-  if (!st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きておる。石を積めば石工が割って補充する。', 0); return; }
+  if (st.style === 'kirikomi') { lord('切込接に間詰石は使えぬ。', 0); return; }
+  if (!st.tsumeMode && st.tsume <= 0) { lord('間詰石が尽きた。', 0); return; }
   st.tsumeMode = !st.tsumeMode;
   if (st.tsumeMode && (!st.tsumeStone || st.tsumeStone.style !== st.style)) st.tsumeStone = quarry(st.style, 'tsume');
   ghostQ.identity(); renderYard(); updatePreviewInfo();
@@ -1065,17 +1111,9 @@ function fmtMass(kg) { return kg >= 1000 ? (kg / 1000).toFixed(2) + ' t' : Math.
 
 function updatePreviewInfo() {
   const s = curStone(); const el = document.getElementById('pinfo');
-  if (!s) { el.innerHTML = '石置き場に石が無い。'; return; }
+  if (!s) { el.innerHTML = ''; return; }
   const [a, b, c] = s.dims.map(v => (v * 100).toFixed(0));
-  const tips = {
-    large: '重く安定した大石。最下段の根石に据えたい。',
-    kado: '細長い角石。隅角で長辺を段ごとに交互に向けよ（算木積み）。',
-    tsume: '隙間に詰めて上の石を支える。',
-    small: '小ぶりな築石。上の段や隙間埋めに。',
-    medium: '控え（奥行き）を長く取って据えよ。',
-    block: '目地が上下で通らぬよう、ずらして据えよ。',
-  };
-  el.innerHTML = `<b>${s.label}</b>　重さ <b>${fmtMass(s.mass)}</b><br>石材 ${s.material}<br>寸法 幅${a}×高${b}×奥${c} cm　体積 ${s.V.toFixed(3)} m³<br>${tips[s.kind] || ''}`;
+  el.innerHTML = `<b>${s.label}</b>　${fmtMass(s.mass)}<br>${a}×${b}×${c} cm`;
 }
 
 // ============================================================
@@ -1151,24 +1189,24 @@ function renderOverlay(time) {
 //  HUD
 // ============================================================
 const BAR_DEF = [
-  ['stab', '静力学的安定'], ['dist', '荷重の分散'], ['fill', '充填（隙間）'],
-  ['grad', '大石は下に'], ['joint', '目地・控え'], ['corner', '隅角（算木）']];
+  ['stab', '安定'], ['dist', '分散'], ['fill', '充填'],
+  ['grad', '配置'], ['joint', '目地'], ['corner', '隅角']];
 document.getElementById('bars').innerHTML = BAR_DEF.map(([k, n]) => `<div class="bar"><span>${n}</span><div class="t"><i id="b_${k}"></i></div><span id="v_${k}">—</span></div>`).join('');
 function colorFor(v) { return v >= 0.75 ? 'var(--green)' : v >= 0.5 ? 'var(--gold)' : 'var(--red)'; }
 function updateHUD() {
   const t = Math.floor(st.time);
   document.getElementById('iTime').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  document.getElementById('iCount').textContent = `${liveStones().filter(s => s.def.kind !== 'tsume').length} 石`;
+  document.getElementById('iCount').textContent = `${liveStones().filter(s => s.def.kind !== 'tsume').length}石`;
   document.getElementById('iMass').textContent = `${((st.phys.totalMass || 0) / 1000).toFixed(1)} t`;
-  document.getElementById('iQuake').textContent = st.quake ? '揺れておる！' : `${Math.max(0, Math.ceil(st.quakeIn))} 秒`;
+  document.getElementById('iQuake').textContent = st.quake ? '揺れ中' : `${Math.max(0, Math.ceil(st.quakeIn))}秒`;
   document.getElementById('iCov').textContent = `${Math.round(st.coverage * 100)}%`;
   document.querySelector('#prog i').style.width = `${Math.min(100, st.coverage / 0.9 * 100)}%`;
   const sn = document.getElementById('strNum'), sv = document.getElementById('strVerdict');
-  if (st.strength == null) { sn.innerHTML = '—<small>/100</small>'; sn.style.color = ''; sv.textContent = 'まだ石が積まれておらぬ'; }
+  if (st.strength == null) { sn.innerHTML = '—<small>/100</small>'; sn.style.color = ''; sv.textContent = ''; }
   else {
     const v = st.strength;
     sn.innerHTML = `${v}<small>/100</small>`; sn.style.color = colorFor(v / 100);
-    sv.textContent = v >= 85 ? '堅牢なり ― 名城の石垣' : v >= 70 ? '良し ― 安定しておる' : v >= 55 ? '並 ― 地震が来れば危うい' : v >= 40 ? '脆い ― 崩れの兆しあり' : '危険 ― 今にも崩れそう';
+    sv.textContent = v >= 85 ? '堅牢' : v >= 70 ? '良' : v >= 55 ? '並' : v >= 40 ? '脆い' : '危険';
   }
   for (const [k] of BAR_DEF) {
     const v = st.comp[k];
@@ -1177,10 +1215,6 @@ function updateHUD() {
     b.style.width = `${v * 100}%`; b.style.background = colorFor(v);
     n.textContent = k === 'corner' && !st.phys.corner ? '未' : Math.round(v * 100);
   }
-  const P = st.phys;
-  document.getElementById('phys').innerHTML = st.strength == null ? '各石の接点にかかる力を物理演算で計算し、強度を評価する。' :
-    `最大接点荷重 <b>${((P.maxF || 0) / 1000).toFixed(1)} kN</b>　摩擦利用率 <b>${Math.round((P.maxFric || 0) * 100)}%</b><br>` +
-    `充填率 <b>${Math.round((P.density || 0) * 100)}%</b>　不安定な石 <b style="color:${P.unstable ? 'var(--red)' : ''}">${P.unstable || 0}</b>　動いている石 <b>${P.moving || 0}</b>`;
   const arr = document.querySelector('#arrive .t i');
   const itv = arrivalInterval();
   arr.style.width = `${clamp(1 - st.nextArr / itv) * 100}%`;
@@ -1269,7 +1303,24 @@ document.getElementById('bFront').onclick = () => camView('front');
 document.getElementById('bSide').onclick = () => camView('side');
 document.getElementById('bTop').onclick = () => camView('top');
 
+const refEl = document.getElementById('ref');
+let refPaused = false;
+function openRef() {
+  if (refEl.classList.contains('show')) return;
+  refEl.classList.add('show');
+  if (st.state === 'play' && !st.paused) { st.paused = true; refPaused = true; }
+}
+function closeRef() {
+  refEl.classList.remove('show');
+  if (refPaused) { st.paused = false; refPaused = false; }
+}
+document.getElementById('bRef').onclick = openRef;
+document.getElementById('bRef2').onclick = openRef;
+document.getElementById('bRefClose').onclick = closeRef;
+refEl.addEventListener('click', e => { if (e.target === refEl) closeRef(); });
 addEventListener('keydown', e => {
+  if (refEl.classList.contains('show')) { if (e.key === 'Escape' || e.key === '?') { closeRef(); e.preventDefault(); } return; }
+  if (e.key === '?') { openRef(); e.preventDefault(); return; }
   if (st.state !== 'play') return;
   const k = e.key.toLowerCase(), big = e.shiftKey ? 6 : 1;
   const fine = st.style === 'kirikomi' ? 0.01 : 0.03;
@@ -1314,9 +1365,7 @@ function startGame(style) {
   document.getElementById('tName').textContent = TYPES[style].name;
   document.getElementById('title').classList.remove('show');
   renderYard(); renderMood(); updatePreviewInfo();
-  lord({ nozura: '野面積の普請を命ずる。大石はまず根石に据え、隙間には間詰石を詰めよ。',
-    uchikomi: '打込接の普請じゃ。面を合わせ、目地が縦に通らぬよう積むのじゃぞ。',
-    kirikomi: '切込接の普請じゃ。寸分の隙もなく石を合わせよ。' }[style], 1);
+  lord(`${TYPES[style].name}の普請を命ずる。`, 1);
   camView('front');
 }
 function finish(pg) {
@@ -1378,18 +1427,18 @@ function frame(now) {
       if (st.nextArr <= 0) { deliver(); st.nextArr = arrivalInterval(); }
       if (!st.quake && !st.done) {
         st.quakeIn -= dt;
-        if (st.quakeIn < 4 && st.quakeIn + dt >= 4) lord('む、地鳴りがする…地震が来るぞ！', 0);
+        if (st.quakeIn < 4 && st.quakeIn + dt >= 4) lord('地震が来るぞ！', 0);
         if (st.quakeIn <= 0) { st.quakeIn = 9999; startQuake(TYPES[st.style].quakeA * rnd(0.8, 1.2), 6); }
       }
       anaT += dt; if (anaT > 0.4) { anaT = 0; analyze(); }
       // 強度が低いまま放置すると殿が気を揉む
       if (st.strength != null && st.strength < 40 && liveStones().length > 6) {
         st.lowStrT += dt;
-        if (st.lowStrT > 25) { st.lowStrT = 0; angerUp('このような脆い石垣で城が守れるか！'); }
+        if (st.lowStrT > 25) { st.lowStrT = 0; angerUp('脆すぎる！'); }
       } else st.lowStrT = 0;
       // 完成 → 殿の検分（揺さぶり試験）
       if (!st.done && st.coverage >= 0.9 && !st.quake) {
-        st.done = true; lord('水糸まで積み上がったか。では検分いたす。', 1);
+        st.done = true; lord('では検分いたす。', 1);
         setTimeout(() => { if (st.state === 'play') startQuake(TYPES[st.style].quakeA * 1.5, 7, true); }, 2000);
       }
     }
